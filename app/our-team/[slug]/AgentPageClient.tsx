@@ -10,6 +10,7 @@ import { useProperties } from "@/lib/propertiescontext";
 import { useLang } from "@/lib/i18n";
 import { BLUR_DATA_URL } from "@/lib/constants";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
+import { trackLead } from "@/lib/track";
 import PropertyCard from "@/components/property/PropertyCard";
 
 function digits(s?: string) {
@@ -135,6 +136,7 @@ export default function AgentPageClient() {
                   href={`https://wa.me/${wa}`}
                   target="_blank"
                   rel="noreferrer"
+                  onClick={() => trackLead({ origin: "pagina-agente" })}
                   className="nakma-body inline-flex h-[48px] items-center gap-2.5 rounded-full bg-[#1FA855] px-6 text-[13px] font-medium text-white shadow-sm transition hover:bg-[#1c994d]"
                 >
                   <WhatsAppIcon className="h-[18px] w-[18px]" /> WhatsApp

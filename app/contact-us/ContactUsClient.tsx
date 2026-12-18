@@ -3,6 +3,7 @@
 import ContactForm from "@/components/contact/ContactForm";
 import { useSiteSettings } from "@/lib/site-settings-context";
 import { useLang } from "@/lib/i18n";
+import { trackLead } from "@/lib/track";
 
 export default function ContactUsClient() {
   const { t, lang } = useLang();
@@ -49,7 +50,7 @@ export default function ContactUsClient() {
                   </div>
                   <div>
                     <p className="nakma-body text-[11px] uppercase tracking-[0.28em] text-[var(--nakma-dark)]/48">WhatsApp</p>
-                    <a href={settings.whatsappUrl} target="_blank" rel="noreferrer" className="nakma-body mt-1.5 block text-[15px] text-[var(--nakma-dark)] hover:text-[var(--nakma-olive)]">
+                    <a href={settings.whatsappUrl} target="_blank" rel="noreferrer" onClick={() => trackLead({ origin: "contacto" })} className="nakma-body mt-1.5 block text-[15px] text-[var(--nakma-dark)] hover:text-[var(--nakma-olive)]">
                       {settings.whatsappDisplay}
                     </a>
                   </div>

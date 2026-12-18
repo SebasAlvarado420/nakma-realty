@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import {
@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useProperties } from "@/lib/propertiescontext";
 import { useLang } from "@/lib/i18n";
+import { track } from "@/lib/track";
 import { PROPERTY_TYPES } from "@/types/property";
 import PropertyCard from "@/components/property/PropertyCard";
 import RangeSlider from "@/components/ui/RangeSlider";
@@ -106,6 +107,17 @@ export default function ListingsExplorer() {
 
   const [query, setQuery] = useState(sp.get("q") ?? "");
   const [province, setProvince] = useState(sp.get("province") ?? ""); // "" = all locations
+
+  // Analítica: registrar lo que la gente busca (con pausa de 1.2 s para no
+  // mandar cada tecla).
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2) return;
+    const timer = setTimeout(() => {
+      track({ type: "search", query: q });
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [query]);
   const [propertyType, setPropertyType] = useState(sp.get("propertyType") ?? "");
   const [interest, setInterest] = useState<Interest>(
     (["sale", "rent"].includes(sp.get("type") ?? "") ? sp.get("type") : "all") as Interest

@@ -7,6 +7,7 @@ import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 import { useLang } from "@/lib/i18n";
 import { localizedRole, type TeamMember } from "@/data/team";
 import type { Property } from "@/types/property";
+import { trackLead } from "@/lib/track";
 
 function digits(s?: string) {
   return (s ?? "").replace(/[^0-9]/g, "");
@@ -132,6 +133,15 @@ export default function BrokerContactModal({
                 href={`https://wa.me/${waNumber}?text=${waText}`}
                 target="_blank"
                 rel="noreferrer"
+                onClick={() =>
+                  trackLead({
+                    prop_code: property.code,
+                    prop_title: property.title,
+                    prop_slug: property.slug,
+                    lang,
+                    origin: "modal-broker",
+                  })
+                }
                 className="nakma-body mt-1 flex h-[48px] items-center justify-center gap-2.5 rounded-xl bg-[#1FA855] text-[13px] font-semibold tracking-wide text-white shadow-md transition hover:bg-[#1c994d]"
               >
                 <WhatsAppIcon className="h-[18px] w-[18px]" /> WhatsApp {agent.name.split(" ")[0]}

@@ -1,0 +1,18 @@
+{
+  "name": "NAKMA Panel",
+  "short_name": "NAKMA",
+  "description": "Panel administrativo de NAKMA Realty — propiedades, leads, estadísticas y tareas.",
+  "id": "/admin",
+  "start_url": "/admin",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#132a20",
+  "theme_color": "#132a20",
+  "icons": [
+    { "src": "/icons/panel-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/panel-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/panel-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/panel-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

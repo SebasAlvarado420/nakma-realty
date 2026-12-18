@@ -27,6 +27,7 @@ import { localizedRole, type TeamMember } from "@/data/team";
 import { ptField, ptHighlights, ptFeatures, ptCommunity } from "@/lib/property-i18n";
 import { BLUR_DATA_URL } from "@/lib/constants";
 import { useLang } from "@/lib/i18n";
+import { track, trackLead } from "@/lib/track";
 import PropertyCard from "@/components/property/PropertyCard";
 import BrokerContactModal from "@/components/property/BrokerContactModal";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
@@ -87,6 +88,17 @@ export default function PropertyDetailLX({
   // Stable single-element array so the mini-map doesn't re-initialize (and drop
   // its open popup) on every gallery auto-rotate re-render.
   const miniMapProps = useMemo(() => [property], [property]);
+
+  // Analítica: una vista de ficha por propiedad.
+  useEffect(() => {
+    track({
+      type: "property_view",
+      prop_code: property.code,
+      prop_title: property.title,
+      lang,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [property.id]);
 
   const [active, setActive] = useState(0);
   const [saved, setSaved] = useState(false);
@@ -556,6 +568,15 @@ export default function PropertyDetailLX({
                     href={`https://wa.me/${waNumber}`}
                     target="_blank"
                     rel="noreferrer"
+                    onClick={() =>
+                      trackLead({
+                        prop_code: property.code,
+                        prop_title: property.title,
+                        prop_slug: property.slug,
+                        lang,
+                        origin: "ficha-agente",
+                      })
+                    }
                     className="nakma-body inline-flex items-center gap-2.5 text-[14px] text-[var(--nakma-dark)]/75 transition hover:text-[var(--nakma-olive)]"
                   >
                     <WhatsAppIcon className="h-4 w-4 text-[var(--nakma-dark)]/40" /> {agent.whatsapp}

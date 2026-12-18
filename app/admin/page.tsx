@@ -17,6 +17,9 @@ import {
 import { useProperties } from "@/lib/propertiescontext";
 import { fetchActivityLogs, type ActivityLog } from "@/lib/activity-api";
 import type { Property } from "@/types/property";
+import { supabase } from "@/lib/supabase";
+import InstallAppCard from "@/components/admin/InstallAppCard";
+import NotificationsToggle from "@/components/admin/NotificationsToggle";
 
 function parsePrice(p: Property): number {
   if (p.priceOnRequest) return 0;
@@ -98,6 +101,11 @@ export default function AdminDashboard() {
   const { properties, archivedProperties, loading } = useProperties();
   const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [logsLoading, setLogsLoading] = useState(true);
+  const [userId, setUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+    supabase?.auth.getUser().then(({ data }) => setUserId(data.user?.id ?? null));
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -195,6 +203,12 @@ export default function AdminDashboard() {
             label="Archivadas"
             value={loading ? "…" : archivedProperties.length}
           />
+        </div>
+
+        {/* App + notificaciones */}
+        <div className="mt-6 grid gap-4 lg:grid-cols-2">
+          <InstallAppCard />
+          {userId && <NotificationsToggle userId={userId} />}
         </div>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[1.3fr_1fr]">

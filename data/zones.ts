@@ -27,11 +27,11 @@ export const zones: Zone[] = [
     metaDescEn:
       "Homes, villas, and land for sale in Guanacaste, Costa Rica. Explore beachfront and gated-community real estate on the Gold Coast with NAKMA Realty.",
     metaDescEs:
-      "Casas, villas y terrenos en venta en Guanacaste, Costa Rica. Propiedades frente al mar y en condominio en la Costa de Oro con NAKMA Realty.",
+      "Casas, villas y terrenos en venta en Guanacaste, Costa Rica. Propiedades frente al mar y en condominio en la Costa Dorada con NAKMA Realty.",
     introEn:
       "Guanacaste is Costa Rica's Gold Coast — a stretch of Pacific beaches, dry-forest hills, and blue-zone living that draws the country's most discerning buyers. From beachfront villas to gated communities and premium development land, explore NAKMA Realty's curated Guanacaste properties.",
     introEs:
-      "Guanacaste es la Costa de Oro de Costa Rica: playas del Pacífico, colinas de bosque seco y un estilo de vida 'blue zone' que atrae a los compradores más exigentes del país. Desde villas frente al mar hasta condominios y terrenos de desarrollo premium, explorá las propiedades seleccionadas de NAKMA Realty en Guanacaste.",
+      "Guanacaste es la Costa Dorada de Costa Rica: playas del Pacífico, colinas de bosque seco y un estilo de vida de zona azul que atrae a los compradores más exigentes del país. Desde villas frente al mar hasta condominios y terrenos de desarrollo premium, explore las propiedades seleccionadas de NAKMA Realty en Guanacaste.",
     provinces: ["Guanacaste"],
     keywords: ["guanacaste"],
   },
@@ -47,7 +47,7 @@ export const zones: Zone[] = [
     introEn:
       "Tamarindo blends world-class surf, a walkable beach-town lifestyle, and one of Guanacaste's strongest property markets. Whether you're after an ocean-view home, a rental investment, or a homesite near the sand, discover NAKMA Realty's Tamarindo properties.",
     introEs:
-      "Tamarindo combina surf de clase mundial, un estilo de vida de pueblo playero caminable y uno de los mercados inmobiliarios más fuertes de Guanacaste. Ya sea que busques una casa con vista al mar, una inversión de alquiler o un lote cerca de la playa, descubrí las propiedades de NAKMA Realty en Tamarindo.",
+      "Tamarindo combina surf de clase mundial, un estilo de vida de pueblo playero caminable y uno de los mercados inmobiliarios más fuertes de Guanacaste. Ya sea que busque una casa con vista al mar, una inversión de alquiler o un lote cerca de la playa, descubra las propiedades de NAKMA Realty en Tamarindo.",
     keywords: ["tamarindo"],
   },
   {
@@ -62,7 +62,7 @@ export const zones: Zone[] = [
     introEn:
       "Escazú is the Central Valley's most prestigious address — an upscale enclave of luxury condos, gated residences, and cosmopolitan living just minutes from San José. Browse NAKMA Realty's curated homes and apartments in Escazú.",
     introEs:
-      "Escazú es la dirección más prestigiosa del Valle Central: un enclave exclusivo de condominios de lujo, residencias privadas y vida cosmopolita a minutos de San José. Explorá las casas y apartamentos seleccionados de NAKMA Realty en Escazú.",
+      "Escazú es la dirección más prestigiosa del Valle Central: un enclave exclusivo de condominios de lujo, residencias privadas y vida cosmopolita a minutos de San José. Explore las casas y apartamentos seleccionados de NAKMA Realty en Escazú.",
     keywords: ["escazú", "escazu"],
   },
   {
@@ -77,7 +77,7 @@ export const zones: Zone[] = [
     introEn:
       "Santa Ana pairs a relaxed valley setting with upscale amenities, drawing executives, expats, and families to its gated communities and modern developments. Explore NAKMA Realty's homes, condos, and commercial properties in Santa Ana and Lindora.",
     introEs:
-      "Santa Ana combina un entorno tranquilo de valle con comodidades de alto nivel, atrayendo a ejecutivos, expatriados y familias a sus condominios y desarrollos modernos. Explorá las casas, condominios y propiedades comerciales de NAKMA Realty en Santa Ana y Lindora.",
+      "Santa Ana combina un entorno tranquilo de valle con comodidades de alto nivel, atrayendo a ejecutivos, expatriados y familias a sus condominios y desarrollos modernos. Explore las casas, condominios y propiedades comerciales de NAKMA Realty en Santa Ana y Lindora.",
     keywords: ["santa ana", "lindora"],
   },
   {
@@ -92,7 +92,7 @@ export const zones: Zone[] = [
     introEn:
       "The Avellanas–Negra corridor south of Tamarindo is one of Guanacaste's most sought-after coastlines — famed for its surf, low-density luxury, and premium homesites. Discover NAKMA Realty's residences and land near Playa Avellanas.",
     introEs:
-      "El corredor Avellanas–Negra, al sur de Tamarindo, es una de las costas más codiciadas de Guanacaste, famosa por su surf, su lujo de baja densidad y sus lotes premium. Descubrí las residencias y terrenos de NAKMA Realty cerca de Playa Avellanas.",
+      "El corredor Avellanas–Negra, al sur de Tamarindo, es una de las costas más codiciadas de Guanacaste, famosa por su surf, su lujo de baja densidad y sus lotes premium. Descubra las residencias y terrenos de NAKMA Realty cerca de Playa Avellanas.",
     keywords: ["avellanas", "negra"],
   },
 ];

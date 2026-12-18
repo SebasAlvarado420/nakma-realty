@@ -11,6 +11,7 @@ import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import Providers from "@/components/providers";
 import WhatsAppButton from "@/components/ui/WhatsAppButton";
+import AnalyticsTracker from "@/components/AnalyticsTracker";
 
 // Brand wordmark + editorial serif headlines (stand-in for "Tan Mon Cheri")
 const brandSerif = Cormorant_Garamond({
@@ -162,6 +163,7 @@ export default function RootLayout({
           <main>{children}</main>
           <Footer />
           <WhatsAppButton />
+          <AnalyticsTracker />
         </Providers>
         <Analytics />
         <SpeedInsights />

@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useSiteSettings } from "@/lib/site-settings-context";
+import { trackLead } from "@/lib/track";
 
 const MESSAGE =
   "Hi NAKMA Realty, I'm interested in learning more about properties in Costa Rica.";
@@ -20,6 +21,7 @@ export default function WhatsAppButton() {
       href={href}
       target="_blank"
       rel="noreferrer"
+      onClick={() => trackLead({ origin: "boton-flotante" })}
       aria-label="Chat with us on WhatsApp"
       className="group fixed bottom-6 right-6 z-[9000] flex items-center gap-3"
     >

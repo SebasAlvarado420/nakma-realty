@@ -46,8 +46,8 @@ export default function RegionsSection() {
             <h2 className="nakma-display mt-4 text-[40px] leading-[1.04] tracking-[-0.02em] text-[var(--nakma-dark)] sm:text-[52px]">
               {lang === "es" ? (
                 <>
-                  Encuentra la Costa Rica que{" "}
-                  <span className="italic text-[var(--nakma-earth)]">se siente tuya</span>.
+                  Encuentre la Costa Rica que{" "}
+                  <span className="italic text-[var(--nakma-earth)]">se siente suya</span>.
                 </>
               ) : (
                 <>

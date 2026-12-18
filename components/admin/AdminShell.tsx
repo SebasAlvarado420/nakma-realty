@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   LayoutDashboard,
   Building2,
@@ -13,32 +13,115 @@ import {
   Menu,
   X,
   Plus,
+  BarChart3,
+  MessageCircle,
+  ClipboardList,
+  Users,
+  ShieldAlert,
 } from "lucide-react";
+import { supabase } from "@/lib/supabase";
+import {
+  ROLE_LABELS,
+  canAccess,
+  type Profile,
+  type Role,
+  STAFF,
+  ADMINS,
+} from "@/lib/profile";
+import NotificationsToggle from "@/components/admin/NotificationsToggle";
 
-const NAV = [
-  { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
-  { href: "/admin/properties", label: "Propiedades", icon: Building2 },
-  { href: "/admin/archived", label: "Archivadas", icon: Archive },
-  { href: "/admin/settings", label: "Datos del negocio", icon: Settings },
-  { href: "/admin/activity", label: "Historial", icon: History },
+type NavItem = {
+  href: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  exact?: boolean;
+  roles: Role[];
+};
+
+const NAV: NavItem[] = [
+  { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true, roles: STAFF },
+  { href: "/admin/stats", label: "Estadísticas", icon: BarChart3, roles: ["owner", "admin", "broker", "marketing", "dev"] },
+  { href: "/admin/leads", label: "Leads", icon: MessageCircle, roles: ["owner", "admin", "broker", "marketing"] },
+  { href: "/admin/properties", label: "Propiedades", icon: Building2, roles: ["owner", "admin", "broker"] },
+  { href: "/admin/archived", label: "Archivadas", icon: Archive, roles: ["owner", "admin", "broker"] },
+  { href: "/admin/tasks", label: "Tareas", icon: ClipboardList, roles: STAFF },
+  { href: "/admin/team", label: "Equipo", icon: Users, roles: ADMINS },
+  { href: "/admin/settings", label: "Datos del negocio", icon: Settings, roles: ADMINS },
+  { href: "/admin/activity", label: "Historial", icon: History, roles: ADMINS },
 ];
+
+type Toast = { id: number; text: string };
 
 export default function AdminShell({
   children,
   onLogout,
+  profile,
 }: {
   children: React.ReactNode;
   onLogout: () => void;
+  profile: Profile;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [toasts, setToasts] = useState<Toast[]>([]);
+
+  // Notificaciones en vivo dentro del panel (además del push del celular):
+  // nuevos leads para todos; tareas solo para quien las recibe.
+  useEffect(() => {
+    if (!supabase) return;
+    const show = (text: string) => {
+      const id = Date.now() + Math.random();
+      setToasts((t) => [...t.slice(-3), { id, text }]);
+      setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 7000);
+    };
+    const channel = supabase
+      .channel("panel-alerts")
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "leads" },
+        (payload) => {
+          const r = payload.new as { property_code?: string; property_title?: string };
+          show(
+            `🏠 Nuevo lead de WhatsApp${
+              r.property_title ? `: ${r.property_code ?? ""} ${r.property_title}` : ""
+            }`
+          );
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "tasks" },
+        (payload) => {
+          const r = payload.new as { title?: string; assigned_to?: string };
+          if (r.assigned_to === profile.id) {
+            show(`📋 Tarea asignada: ${r.title ?? ""}`);
+          }
+        }
+      )
+      .subscribe();
+    return () => {
+      void supabase?.removeChannel(channel);
+    };
+  }, [profile.id]);
 
   const isActive = (href: string, exact?: boolean) =>
     exact ? pathname === href : pathname === href || pathname.startsWith(href + "/");
 
+  const visibleNav = NAV.filter((n) => n.roles.includes(profile.role));
+  const allowed = canAccess(profile.role, pathname ?? "/admin");
+  const canManageProps = (["owner", "admin", "broker"] as Role[]).includes(profile.role);
+
+  const initials =
+    (profile.full_name || profile.email || "N")
+      .split(/\s+/)
+      .map((w) => w[0])
+      .slice(0, 2)
+      .join("")
+      .toUpperCase() || "N";
+
   const NavLinks = (
     <nav className="flex flex-1 flex-col gap-1">
-      {NAV.map(({ href, label, icon: Icon, exact }) => {
+      {visibleNav.map(({ href, label, icon: Icon, exact }) => {
         const active = isActive(href, exact);
         return (
           <Link
@@ -60,7 +143,7 @@ export default function AdminShell({
   );
 
   const SidebarInner = (
-    <div className="flex h-full flex-col bg-[#132a20] px-4 py-6">
+    <div className="flex h-full flex-col overflow-y-auto bg-[#132a20] px-4 py-6">
       <div className="px-2.5">
         <p className="nakma-brand text-[20px] tracking-[0.28em] text-white">NAKMA</p>
         <p className="nakma-body mt-1 text-[10px] uppercase tracking-[0.32em] text-[#d7b56d]">
@@ -70,18 +153,36 @@ export default function AdminShell({
 
       <div className="mt-8 flex-1">{NavLinks}</div>
 
-      <Link
-        href="/admin/properties/new"
-        onClick={() => setOpen(false)}
-        className="mb-3 flex items-center justify-center gap-2 rounded-xl bg-[#8b6d3b] px-3.5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#9c7c45]"
-      >
-        <Plus className="h-4 w-4" /> Nueva propiedad
-      </Link>
+      {canManageProps && (
+        <Link
+          href="/admin/properties/new"
+          onClick={() => setOpen(false)}
+          className="mb-3 flex items-center justify-center gap-2 rounded-xl bg-[#8b6d3b] px-3.5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#9c7c45]"
+        >
+          <Plus className="h-4 w-4" /> Nueva propiedad
+        </Link>
+      )}
+
+      <NotificationsToggle userId={profile.id} compact />
+
+      <div className="mt-2 flex items-center gap-3 rounded-xl bg-white/6 px-3 py-2.5">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#8b6d3b] text-[12px] font-bold text-white">
+          {initials}
+        </span>
+        <span className="min-w-0">
+          <span className="block truncate text-[12.5px] font-medium text-white">
+            {profile.full_name || profile.email}
+          </span>
+          <span className="block text-[10px] uppercase tracking-[0.18em] text-[#d7b56d]">
+            {ROLE_LABELS[profile.role]}
+          </span>
+        </span>
+      </div>
 
       <button
         type="button"
         onClick={onLogout}
-        className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] font-medium text-white/55 transition hover:bg-white/6 hover:text-white"
+        className="mt-1 flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] font-medium text-white/55 transition hover:bg-white/6 hover:text-white"
       >
         <LogOut className="h-[18px] w-[18px]" /> Cerrar sesión
       </button>
@@ -130,7 +231,38 @@ export default function AdminShell({
       )}
 
       {/* Content */}
-      <div className="lg:pl-[248px]">{children}</div>
+      <div className="lg:pl-[248px]">
+        {allowed ? (
+          children
+        ) : (
+          <div className="flex min-h-[70vh] items-center justify-center px-6">
+            <div className="max-w-md rounded-2xl border border-[#e6ddc9] bg-white p-8 text-center">
+              <ShieldAlert className="mx-auto h-8 w-8 text-[#8b6d3b]" />
+              <h2 className="nakma-display mt-3 text-2xl text-[#163126]">
+                Sin acceso a esta sección
+              </h2>
+              <p className="nakma-body mt-2 text-sm text-[#5d7268]">
+                Tu rol ({ROLE_LABELS[profile.role]}) no tiene permisos aquí. Si
+                lo necesitás, pedile a un administrador que te lo habilite.
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Toasts en vivo */}
+      {toasts.length > 0 && (
+        <div className="pointer-events-none fixed bottom-5 right-5 z-[100] flex w-[min(92vw,360px)] flex-col gap-2">
+          {toasts.map((t) => (
+            <div
+              key={t.id}
+              className="pointer-events-auto rounded-xl bg-[#132a20] px-4 py-3 text-[13px] text-white shadow-2xl ring-1 ring-white/10"
+            >
+              {t.text}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
