@@ -19,6 +19,8 @@ import {
   Users,
   ShieldAlert,
   FolderOpen,
+  MessagesSquare,
+  BookOpen,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import {
@@ -30,6 +32,7 @@ import {
   ADMINS,
 } from "@/lib/profile";
 import NotificationsToggle from "@/components/admin/NotificationsToggle";
+import OnboardingTour from "@/components/admin/OnboardingTour";
 
 type NavItem = {
   href: string;
@@ -46,7 +49,9 @@ const NAV: NavItem[] = [
   { href: "/admin/properties", label: "Propiedades", icon: Building2, roles: ["owner", "admin", "broker"] },
   { href: "/admin/archived", label: "Archivadas", icon: Archive, roles: ["owner", "admin", "broker"] },
   { href: "/admin/tasks", label: "Tareas", icon: ClipboardList, roles: STAFF },
+  { href: "/admin/chat", label: "Chat", icon: MessagesSquare, roles: STAFF },
   { href: "/admin/files", label: "Archivos", icon: FolderOpen, roles: STAFF },
+  { href: "/admin/guide", label: "Guía", icon: BookOpen, roles: STAFF },
   { href: "/admin/team", label: "Equipo", icon: Users, roles: ADMINS },
   { href: "/admin/settings", label: "Datos del negocio", icon: Settings, roles: ADMINS },
   { href: "/admin/activity", label: "Historial", icon: History, roles: ADMINS },
@@ -98,6 +103,22 @@ export default function AdminShell({
           if (r.assigned_to === profile.id) {
             show(`📋 Tarea asignada: ${r.title ?? ""}`);
           }
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "messages" },
+        (payload) => {
+          const r = payload.new as {
+            sender_id?: string;
+            recipient_id?: string | null;
+            body?: string;
+          };
+          // No avisar por mis propios mensajes ni si ya estoy en el chat.
+          if (r.sender_id === profile.id) return;
+          if (window.location.pathname.startsWith("/admin/chat")) return;
+          const text = (r.body ?? "").slice(0, 80);
+          show(`💬 Nuevo mensaje${r.recipient_id ? " directo" : " en General"}: ${text}`);
         }
       )
       .subscribe();
@@ -251,6 +272,9 @@ export default function AdminShell({
           </div>
         )}
       </div>
+
+      {/* Tutorial de primera entrada */}
+      <OnboardingTour profile={profile} />
 
       {/* Toasts en vivo */}
       {toasts.length > 0 && (
