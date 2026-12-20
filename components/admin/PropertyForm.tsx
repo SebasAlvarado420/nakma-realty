@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useProperties } from "@/lib/propertiescontext";
 import { uploadMedia } from "@/lib/properties-api";
@@ -146,6 +146,61 @@ export default function PropertyForm({ existing }: { existing?: Property }) {
   const [submitting, setSubmitting] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+
+  // ── Borrador automático ──────────────────────────────────────────────
+  // Todo lo digitado se guarda en el navegador cada segundo. Si la página
+  // se recarga, la sesión se refresca o el formulario se desmonta por lo
+  // que sea, al volver se recupera TODO. Nunca se pierde trabajo.
+  const draftKey = existing ? `nk_draft_edit_${existing.id}` : "nk_draft_new";
+  const [draftRestored, setDraftRestored] = useState(false);
+  const draftReady = useRef(false);
+
+  useEffect(() => {
+    if (draftReady.current) return;
+    draftReady.current = true;
+    try {
+      const raw = localStorage.getItem(draftKey);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as Partial<FormState>;
+      const base = existing ? fromProperty(existing) : emptyForm;
+      const merged = { ...base, ...saved };
+      if (JSON.stringify(merged) !== JSON.stringify(base)) {
+        setForm(merged);
+        setDraftRestored(true);
+      }
+    } catch {
+      /* borrador ilegible: se ignora */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!draftReady.current) return;
+    const t = setTimeout(() => {
+      try {
+        const base = existing ? fromProperty(existing) : emptyForm;
+        if (JSON.stringify(form) === JSON.stringify(base)) {
+          localStorage.removeItem(draftKey);
+        } else {
+          localStorage.setItem(draftKey, JSON.stringify(form));
+        }
+      } catch {
+        /* almacenamiento lleno: se ignora */
+      }
+    }, 800);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form]);
+
+  function discardDraft() {
+    try {
+      localStorage.removeItem(draftKey);
+    } catch {
+      /* ignorar */
+    }
+    setForm(existing ? fromProperty(existing) : emptyForm);
+    setDraftRestored(false);
+  }
 
   // Auto code: take the lowest free NK slot. Archived listings keep their code,
   // so we count them as "used" too — a new property never reuses an archived
@@ -307,6 +362,11 @@ export default function PropertyForm({ existing }: { existing?: Property }) {
       } else {
         await addProperty({ code, slug: form.slug, ...data, translations });
       }
+      try {
+        localStorage.removeItem(draftKey);
+      } catch {
+        /* ignorar */
+      }
       router.push("/admin/properties");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save. Try again.");
@@ -316,6 +376,21 @@ export default function PropertyForm({ existing }: { existing?: Property }) {
 
   return (
     <form className="grid gap-7" onSubmit={handleSubmit}>
+      {draftRestored && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#d7b56d] bg-[#faf6ec] px-4 py-3">
+          <p className="text-[13px] text-[#163126]">
+            ✓ Se recuperó un borrador guardado automáticamente — podés seguir
+            donde quedaste.
+          </p>
+          <button
+            type="button"
+            onClick={discardDraft}
+            className="text-[12.5px] font-semibold text-[#8b6d3b] underline-offset-4 hover:underline"
+          >
+            Descartar borrador y empezar de cero
+          </button>
+        </div>
+      )}
       <p className="-mb-2 text-[13px] text-[#5d7268]">
         Only <span className="font-medium text-[#163126]">Title</span> and{" "}
         <span className="font-medium text-[#163126]">Province</span> are required — fill in

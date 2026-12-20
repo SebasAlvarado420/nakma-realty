@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import AdminShell from "@/components/admin/AdminShell";
@@ -82,13 +82,20 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     setProfile(data as Profile);
   }, []);
 
+  // CRÍTICO: solo recargar el perfil cuando cambia EL USUARIO, no en cada
+  // refresco de token (Supabase dispara onAuthStateChange al volver a la
+  // pestaña; si aquí reseteáramos el perfil, el panel mostraría "Loading…"
+  // un instante y React desmontaría los formularios, borrando lo escrito).
+  const loadedForUser = useRef<string | null>(null);
   useEffect(() => {
-    if (session) {
+    if (!session) {
+      loadedForUser.current = null;
       setProfile(undefined);
-      void loadProfile(session);
-    } else {
-      setProfile(undefined);
+      return;
     }
+    if (loadedForUser.current === session.user.id) return;
+    loadedForUser.current = session.user.id;
+    void loadProfile(session);
   }, [session, loadProfile]);
 
   async function submit(e: React.FormEvent) {

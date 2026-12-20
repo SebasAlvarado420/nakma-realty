@@ -34,6 +34,7 @@ export const ACCESS: Record<string, Role[]> = {
   "/admin/stats": ["owner", "admin", "broker", "marketing", "dev"],
   "/admin/leads": ["owner", "admin", "broker", "marketing"],
   "/admin/tasks": STAFF,
+  "/admin/files": STAFF,
   "/admin/properties": ["owner", "admin", "broker"],
   "/admin/archived": ["owner", "admin", "broker"],
   "/admin/team": ADMINS,

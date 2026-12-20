@@ -18,6 +18,7 @@ import {
   ClipboardList,
   Users,
   ShieldAlert,
+  FolderOpen,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import {
@@ -45,6 +46,7 @@ const NAV: NavItem[] = [
   { href: "/admin/properties", label: "Propiedades", icon: Building2, roles: ["owner", "admin", "broker"] },
   { href: "/admin/archived", label: "Archivadas", icon: Archive, roles: ["owner", "admin", "broker"] },
   { href: "/admin/tasks", label: "Tareas", icon: ClipboardList, roles: STAFF },
+  { href: "/admin/files", label: "Archivos", icon: FolderOpen, roles: STAFF },
   { href: "/admin/team", label: "Equipo", icon: Users, roles: ADMINS },
   { href: "/admin/settings", label: "Datos del negocio", icon: Settings, roles: ADMINS },
   { href: "/admin/activity", label: "Historial", icon: History, roles: ADMINS },
