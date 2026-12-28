@@ -174,7 +174,7 @@ async function fetchSessions(fromIso: string): Promise<number> {
       .from("analytics_events")
       .select("session_id")
       .eq("type", "pageview")
-      .gte("created_at", fromIso)
+      .gte("ts", fromIso)
       .range(from, from + PAGE - 1);
     if (error) throw new Error(error.message);
     const rows = (data ?? []) as { session_id: string | null }[];
@@ -190,7 +190,7 @@ async function fetchEventCount(type: string, fromIso: string): Promise<number> {
     .from("analytics_events")
     .select("id", { count: "exact", head: true })
     .eq("type", type)
-    .gte("created_at", fromIso);
+    .gte("ts", fromIso);
   if (error) throw new Error(error.message);
   return count ?? 0;
 }

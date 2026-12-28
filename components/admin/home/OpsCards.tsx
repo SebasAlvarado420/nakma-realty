@@ -220,7 +220,7 @@ export default function OpsCards({
         .from("analytics_events")
         .select("prop_code,prop_title")
         .eq("type", "property_view")
-        .gte("created_at", fromIso)
+        .gte("ts", fromIso)
         .limit(2000)
         .then((r) =>
           r.error
