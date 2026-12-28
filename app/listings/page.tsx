@@ -6,7 +6,14 @@ export const metadata: Metadata = {
   title: "Listings — Homes, Land & Investment Properties in Costa Rica",
   description:
     "Browse NAKMA Realty's curated portfolio of homes, condos, land, and commercial properties across Guanacaste, Puntarenas, San José, and Costa Rica's Central Pacific coast.",
-  alternates: { canonical: "/listings" },
+  alternates: {
+    canonical: "/listings",
+    languages: {
+      en: "https://nakmarealty.com/listings",
+      es: "https://nakmarealty.com/es/listings",
+      "x-default": "https://nakmarealty.com/listings",
+    },
+  },
   openGraph: {
     type: "website",
     url: "https://nakmarealty.com/listings",

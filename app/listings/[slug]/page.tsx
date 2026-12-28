@@ -51,7 +51,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title,
     description,
-    alternates: { canonical: `/listings/${property.slug}` },
+    alternates: {
+      canonical: `/listings/${property.slug}`,
+      languages: {
+        en: `${SITE_URL}/listings/${property.slug}`,
+        es: `${SITE_URL}/es/listings/${property.slug}`,
+        "x-default": `${SITE_URL}/listings/${property.slug}`,
+      },
+    },
     openGraph: {
       type: "website",
       url: `${SITE_URL}/listings/${property.slug}`,

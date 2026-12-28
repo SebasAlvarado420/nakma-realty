@@ -20,7 +20,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: zone.titleEn,
     description: zone.metaDescEn,
-    alternates: { canonical: `/costa-rica/${zone.slug}` },
+    alternates: {
+      canonical: `/costa-rica/${zone.slug}`,
+      languages: {
+        en: `${SITE_URL}/costa-rica/${zone.slug}`,
+        es: `${SITE_URL}/es/costa-rica/${zone.slug}`,
+        "x-default": `${SITE_URL}/costa-rica/${zone.slug}`,
+      },
+    },
     openGraph: {
       type: "website",
       url: `${SITE_URL}/costa-rica/${zone.slug}`,
