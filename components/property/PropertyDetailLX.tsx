@@ -31,6 +31,13 @@ import { track, trackLead } from "@/lib/track";
 import PropertyCard from "@/components/property/PropertyCard";
 import BrokerContactModal from "@/components/property/BrokerContactModal";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
+import LeadPanel from "@/components/property/lead/LeadPanel";
+import LeadFormModal from "@/components/property/lead/LeadFormModal";
+import ScheduleModal from "@/components/property/lead/ScheduleModal";
+import SoldBadge from "@/components/property/SoldBadge";
+import PropertyVideo from "@/components/property/PropertyVideo";
+import TrustBlock from "@/components/property/TrustBlock";
+import TestimonialsSection from "@/components/home/TestimonialsSection";
 
 const PropertyMiniMap = dynamic(
   () => import("@/components/listings/PropertiesMap"),
@@ -107,6 +114,11 @@ export default function PropertyDetailLX({
   const [lightbox, setLightbox] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const [galleryOpen, setGalleryOpen] = useState(false);
+  // Panel de conversión (components/property/lead/*)
+  const [inquiryOpen, setInquiryOpen] = useState(false);
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  // El panel muestra al agente solo cuando la propiedad tiene uno asignado.
+  const panelAgent = property.agentId ? agent : null;
 
   // Touch swipe (mobile) for the main photo + the lightbox.
   const touchStartX = useRef<number | null>(null);
@@ -226,6 +238,8 @@ export default function PropertyDetailLX({
             <p className="nakma-body mt-1 text-[14px] text-[var(--nakma-dark)]/55">
               {localLocation}
             </p>
+            {/* Fase 5 — "Vendida/Alquilada en N días" (solo con fechas válidas) */}
+            <SoldBadge property={property} className="mt-3" />
           </div>
           <div className="flex items-center gap-3">
             <Image
@@ -416,8 +430,9 @@ export default function PropertyDetailLX({
         </div>
       </section>
 
-      {/* ── Body ──────────────────────────────────────────────── */}
-      <div className="mx-auto max-w-3xl px-6 lg:px-0">
+      {/* ── Body + panel de conversión sticky (lg+) ───────────── */}
+      <div className="mx-auto max-w-7xl lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-14 lg:px-16">
+      <div className="mx-auto w-full max-w-3xl px-6 lg:px-0">
         {/* Highlights */}
         {localHighlights.length > 0 && (
           <section className="pt-14">
@@ -472,6 +487,25 @@ export default function PropertyDetailLX({
             </div>
           </section>
         )}
+
+        {/* Fase 5 — Video de la propiedad (carga diferida + JSON-LD VideoObject) */}
+        {property.videoUrl && (
+          <PropertyVideo
+            videoUrl={property.videoUrl}
+            title={localTitle}
+            fallbackImage={property.image}
+            uploadDate={property.listedAt}
+          />
+        )}
+
+        {/* Fase 5 — Compra segura en Costa Rica */}
+        <div className="mt-14">
+          <TrustBlock
+            propCode={property.code}
+            propTitle={property.title}
+            propSlug={property.slug}
+          />
+        </div>
 
         {/* Community */}
         {localCommunity && (
@@ -600,6 +634,18 @@ export default function PropertyDetailLX({
         </section>
       </div>
 
+      {/* Tarjeta lateral fija: consulta / WhatsApp / agendar */}
+      <aside className="hidden lg:sticky lg:top-24 lg:block lg:pt-14">
+        <LeadPanel
+          variant="sidebar"
+          property={property}
+          agent={panelAgent}
+          onInquiry={() => setInquiryOpen(true)}
+          onSchedule={() => setScheduleOpen(true)}
+        />
+      </aside>
+      </div>
+
       {/* ── Related properties ────────────────────────────────── */}
       {related.length > 0 && (
         <section className="mt-16 bg-[var(--nakma-bg)] px-6 py-16 lg:px-16">
@@ -616,12 +662,27 @@ export default function PropertyDetailLX({
         </section>
       )}
 
+      {/* Fase 5 — Testimonios (se auto-oculta si no hay reseñas en la tabla) */}
+      <TestimonialsSection />
+
       {/* Legal note */}
       <div className="px-6 py-8 lg:px-16">
         <p className="nakma-body mx-auto max-w-7xl text-[11px] leading-relaxed text-[var(--nakma-dark)]/35">
           {t("listing.legal")}
         </p>
       </div>
+
+      {/* Espacio para que la barra inferior fija (móvil) no tape contenido */}
+      <div aria-hidden className="h-24 lg:hidden" />
+
+      {/* Barra inferior fija de conversión (solo móvil/tablet) */}
+      <LeadPanel
+        variant="bottombar"
+        property={property}
+        agent={panelAgent}
+        onInquiry={() => setInquiryOpen(true)}
+        onSchedule={() => setScheduleOpen(true)}
+      />
 
       {/* ── Fullscreen lightbox ───────────────────────────────── */}
       {lightbox && (
@@ -777,6 +838,16 @@ export default function PropertyDetailLX({
           property={property}
           onClose={() => setContactOpen(false)}
         />
+      )}
+
+      {/* ── Lead: formulario de consulta (2 pasos) ────────────── */}
+      {inquiryOpen && (
+        <LeadFormModal property={property} onClose={() => setInquiryOpen(false)} />
+      )}
+
+      {/* ── Lead: agendar visita (fallback sin BOOKING_URL) ───── */}
+      {scheduleOpen && (
+        <ScheduleModal property={property} onClose={() => setScheduleOpen(false)} />
       )}
     </div>
   );

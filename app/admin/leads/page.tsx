@@ -9,17 +9,24 @@ import {
   Search,
   RefreshCw,
   Inbox,
+  Download,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import type { Profile } from "@/lib/profile";
 import LeadCard, {
   STATUS_META,
   STATUS_ORDER,
+  LEAD_TYPE_META,
+  LEAD_TYPE_ORDER,
+  leadType,
   type Lead,
   type LeadStatus,
+  type LeadType,
 } from "@/components/admin/leads/LeadCard";
+import { downloadLeadsCsv } from "@/components/admin/leads/exportLeadsCsv";
 
 type StatusFilter = "todos" | LeadStatus;
+type TypeFilter = "todos" | LeadType;
 
 function startOfDay(d: Date): Date {
   const x = new Date(d);
@@ -83,6 +90,7 @@ export default function AdminLeadsPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("todos");
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>("todos");
   const [query, setQuery] = useState("");
   const [freshIds, setFreshIds] = useState<Set<string>>(new Set());
 
@@ -207,13 +215,16 @@ export default function AdminLeadsPage() {
     const q = query.trim().toLowerCase();
     return leads.filter((l) => {
       if (statusFilter !== "todos" && l.status !== statusFilter) return false;
+      if (typeFilter !== "todos" && leadType(l) !== typeFilter) return false;
       if (!q) return true;
       return (
         (l.property_code ?? "").toLowerCase().includes(q) ||
-        (l.property_title ?? "").toLowerCase().includes(q)
+        (l.property_title ?? "").toLowerCase().includes(q) ||
+        (l.name ?? "").toLowerCase().includes(q) ||
+        (l.email ?? "").toLowerCase().includes(q)
       );
     });
-  }, [leads, statusFilter, query]);
+  }, [leads, statusFilter, typeFilter, query]);
 
   const chipCls = (active: boolean) =>
     `rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition ${
@@ -235,18 +246,29 @@ export default function AdminLeadsPage() {
               Leads
             </h1>
             <p className="nakma-body mt-2 text-[15px] text-[#5d7268]">
-              Cada clic a WhatsApp desde el sitio queda registrado aquí, con su
-              propiedad.
+              Cada clic a WhatsApp y cada formulario del sitio queda registrado
+              aquí, con su propiedad.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => void load()}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#e6ddc9] bg-white px-4 py-2.5 text-[12px] font-semibold text-[#163126] transition hover:bg-[#f7f2e8]"
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-            Actualizar
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => downloadLeadsCsv(visible, profiles)}
+              disabled={visible.length === 0}
+              className="inline-flex items-center gap-2 rounded-xl border border-[#e6ddc9] bg-white px-4 py-2.5 text-[12px] font-semibold text-[#163126] transition hover:bg-[#f7f2e8] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Download className="h-4 w-4 text-[#8b6d3b]" />
+              Exportar CSV
+            </button>
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="inline-flex items-center gap-2 rounded-xl border border-[#e6ddc9] bg-white px-4 py-2.5 text-[12px] font-semibold text-[#163126] transition hover:bg-[#f7f2e8]"
+            >
+              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+              Actualizar
+            </button>
+          </div>
         </div>
 
         {/* Mini-KPIs */}
@@ -290,15 +312,30 @@ export default function AdminLeadsPage() {
               {statusCounts[s] ? ` (${statusCounts[s]})` : ""}
             </button>
           ))}
-          <div className="relative ml-auto w-full sm:w-64">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9ba0a4]" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar por código o propiedad…"
-              className="w-full rounded-xl border border-[#e6ddc9] bg-white py-2.5 pl-9 pr-3 text-[13px] text-[#163126] outline-none transition placeholder:text-[#9ba0a4] focus:border-[#8b6d3b]"
-            />
+          <div className="ml-auto flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <select
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value as TypeFilter)}
+              aria-label="Filtrar por tipo de lead"
+              className="rounded-xl border border-[#e6ddc9] bg-white px-3 py-2.5 text-[13px] text-[#163126] outline-none transition focus:border-[#8b6d3b]"
+            >
+              <option value="todos">Todos los tipos</option>
+              {LEAD_TYPE_ORDER.map((t) => (
+                <option key={t} value={t}>
+                  {LEAD_TYPE_META[t].label}
+                </option>
+              ))}
+            </select>
+            <div className="relative w-full sm:w-64">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9ba0a4]" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Buscar por nombre, código o propiedad…"
+                className="w-full rounded-xl border border-[#e6ddc9] bg-white py-2.5 pl-9 pr-3 text-[13px] text-[#163126] outline-none transition placeholder:text-[#9ba0a4] focus:border-[#8b6d3b]"
+              />
+            </div>
           </div>
         </div>
 
@@ -339,8 +376,8 @@ export default function AdminLeadsPage() {
                 Todavía no hay leads registrados
               </p>
               <p className="mx-auto mt-1 max-w-md text-[13.5px] text-[#5d7268]">
-                Cuando un visitante toque el botón de WhatsApp en el sitio, su
-                interés aparecerá aquí al instante.
+                Cuando un visitante toque el botón de WhatsApp o envíe un
+                formulario en el sitio, su interés aparecerá aquí al instante.
               </p>
             </div>
           )}

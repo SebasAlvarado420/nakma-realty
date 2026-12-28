@@ -5,6 +5,13 @@ import { useSiteSettings } from "@/lib/site-settings-context";
 import { useLang } from "@/lib/i18n";
 import { trackLead } from "@/lib/track";
 
+// Texto local (reemplaza la promesa de "24 horas" de la clave i18n
+// contactpage.respond, que no podemos editar aquí).
+const RESPOND_COPY = {
+  en: "We reply in minutes during business hours.",
+  es: "Respondemos en minutos en horario hábil.",
+} as const;
+
 export default function ContactUsClient() {
   const { t, lang } = useLang();
   const { settings } = useSiteSettings();
@@ -77,7 +84,7 @@ export default function ContactUsClient() {
               {/* Response time */}
               <div className="rounded-[28px] bg-[var(--nakma-olive)]/10 p-7">
                 <p className="nakma-display text-[15px] font-semibold text-[var(--nakma-dark)]">
-                  {t("contactpage.respond")}
+                  {RESPOND_COPY[lang === "es" ? "es" : "en"]}
                 </p>
                 <p className="nakma-body mt-2 text-[13px] leading-relaxed text-[var(--nakma-dark)]/58">
                   {t("contactpage.respondBody")}

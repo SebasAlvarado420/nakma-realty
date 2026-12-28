@@ -9,6 +9,8 @@ import { useProperties } from "@/lib/propertiescontext";
 import { useLang } from "@/lib/i18n";
 import PropertyCard from "@/components/property/PropertyCard";
 import Reveal from "@/components/ui/Reveal";
+import ZoneLeadForm from "@/components/forms/ZoneLeadForm";
+import TrustBlock from "@/components/property/TrustBlock";
 
 export default function ZonePageClient({ zone }: { zone: Zone }) {
   const { properties } = useProperties();
@@ -88,6 +90,14 @@ export default function ZonePageClient({ zone }: { zone: Zone }) {
             </Link>
           </div>
         )}
+
+        {/* Fase 5 — Compra segura en Costa Rica */}
+        <div className="mt-16">
+          <TrustBlock />
+        </div>
+
+        {/* Lead capture — "Tell us what you're looking for in [zone]" */}
+        <ZoneLeadForm zoneSlug={zone.slug} zoneName={zone.name} />
       </div>
     </section>
   );

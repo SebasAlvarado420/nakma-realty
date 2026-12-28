@@ -14,6 +14,14 @@ import {
   ChevronDown,
   ChevronUp,
   Loader2,
+  Mail,
+  Phone,
+  CalendarClock,
+  Wallet,
+  Timer,
+  Target,
+  CreditCard,
+  Megaphone,
 } from "lucide-react";
 import type { Profile } from "@/lib/profile";
 
@@ -23,6 +31,14 @@ export type LeadStatus =
   | "en_proceso"
   | "cerrado"
   | "descartado";
+
+export type LeadType =
+  | "whatsapp_click"
+  | "buyer"
+  | "seller"
+  | "contact"
+  | "alert"
+  | "schedule";
 
 export type Lead = {
   id: string;
@@ -38,6 +54,25 @@ export type Lead = {
   status: LeadStatus;
   assigned_to: string | null;
   notes: string | null;
+  // —— Leads v2 (formularios del sitio) ——
+  lead_type: LeadType | null;
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+  whatsapp: string | null;
+  message: string | null;
+  budget_range: string | null;
+  timeline: string | null;
+  payment: string | null;
+  purpose: string | null;
+  utm_source: string | null;
+  utm_medium: string | null;
+  utm_campaign: string | null;
+  referrer: string | null;
+  landing_page: string | null;
+  consent_at: string | null;
+  score: number | null;
+  payload: Record<string, unknown> | null;
 };
 
 export const STATUS_META: Record<
@@ -61,6 +96,54 @@ export const STATUS_ORDER: LeadStatus[] = [
   "cerrado",
   "descartado",
 ];
+
+export const LEAD_TYPE_META: Record<
+  LeadType,
+  { label: string; cls: string }
+> = {
+  whatsapp_click: { label: "Clic WhatsApp", cls: "bg-[#e7f3ec] text-[#1f8a52]" },
+  buyer: { label: "Comprador", cls: "bg-[#e3ede6] text-[#163126]" },
+  seller: { label: "Vendedor", cls: "bg-[#efe6d4] text-[#8b6d3b]" },
+  contact: { label: "Contacto", cls: "bg-slate-100 text-slate-600" },
+  alert: { label: "Alerta", cls: "bg-[#fbeee0] text-[#b4762a]" },
+  schedule: { label: "Visita", cls: "bg-[#132a20] text-[#d7b56d]" },
+};
+
+export const LEAD_TYPE_ORDER: LeadType[] = [
+  "buyer",
+  "seller",
+  "schedule",
+  "contact",
+  "alert",
+  "whatsapp_click",
+];
+
+/** Tipo normalizado: las filas viejas (pre-migración) cuentan como clic de WhatsApp. */
+export function leadType(lead: Lead): LeadType {
+  const t = lead.lead_type;
+  if (t && t in LEAD_TYPE_META) return t;
+  return "whatsapp_click";
+}
+
+const TIMELINE_LABEL: Record<string, string> = {
+  "0-3m": "0–3 meses",
+  "3-6m": "3–6 meses",
+  "6-12m": "6–12 meses",
+  exploring: "Explorando",
+};
+
+const PAYMENT_LABEL: Record<string, string> = {
+  cash: "Contado",
+  financing: "Financiamiento",
+  unknown: "Por definir",
+};
+
+const PURPOSE_LABEL: Record<string, string> = {
+  live: "Para vivir",
+  invest: "Inversión",
+  residency: "Residencia",
+  vacation: "Vacaciones",
+};
 
 const DEVICE_LABEL: Record<string, string> = {
   mobile: "Celular",
@@ -108,6 +191,75 @@ export function relativeTime(iso: string): string {
   return `${date}, ${time}`;
 }
 
+/**
+ * Número para wa.me: solo dígitos; si no trae código de país y tiene
+ * 8 dígitos (fijo/celular de Costa Rica), se antepone 506.
+ */
+export function waNumber(lead: Lead): string | null {
+  const raw = lead.whatsapp || lead.phone;
+  if (!raw) return null;
+  const digits = raw.replace(/\D/g, "");
+  if (!digits) return null;
+  if (digits.length === 8) return `506${digits}`;
+  return digits;
+}
+
+/** Fuente de campaña resumida: utm_source/utm_medium (+ campaña) o el referrer. */
+export function campaignSource(lead: Lead): string | null {
+  if (lead.utm_source) {
+    const base = [lead.utm_source, lead.utm_medium]
+      .filter((v): v is string => Boolean(v))
+      .join(" / ");
+    return lead.utm_campaign ? `${base} · ${lead.utm_campaign}` : base;
+  }
+  if (lead.referrer) {
+    try {
+      return new URL(lead.referrer).hostname.replace(/^www\./, "");
+    } catch {
+      return lead.referrer;
+    }
+  }
+  return null;
+}
+
+/** Si el valor parece fecha ISO, lo formatea en es-CR; si no, lo devuelve tal cual. */
+function formatMaybeDate(s: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}/.test(s)) return s;
+  const d = new Date(s.includes("T") || s.length > 10 ? s : `${s}T12:00:00`);
+  if (Number.isNaN(d.getTime())) return s;
+  const date = d.toLocaleDateString("es-CR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+  if (s.length > 10) {
+    const time = d.toLocaleTimeString("es-CR", {
+      hour: "numeric",
+      minute: "2-digit",
+    });
+    return `${date}, ${time}`;
+  }
+  return date;
+}
+
+/** Fecha/hora de visita preferida dentro del payload (claves tipo fecha/hora/visit…). */
+export function visitPreference(
+  payload: Record<string, unknown> | null
+): string | null {
+  if (!payload) return null;
+  const keyRx = /(visit|fecha|date|hora|time|when|cuando|cita|agenda)/i;
+  const parts: string[] = [];
+  for (const [key, value] of Object.entries(payload)) {
+    if (!keyRx.test(key)) continue;
+    if (typeof value !== "string" && typeof value !== "number") continue;
+    const s = String(value).trim();
+    if (!s) continue;
+    const formatted = formatMaybeDate(s);
+    if (!parts.includes(formatted)) parts.push(formatted);
+  }
+  return parts.length > 0 ? parts.join(" · ") : null;
+}
+
 function SourceIcon({ source }: { source: Lead["source"] }) {
   if (source === "whatsapp")
     return <MessageCircle className="h-3.5 w-3.5 text-[#25a05f]" />;
@@ -123,8 +275,28 @@ function DeviceIcon({ device }: { device: Lead["device"] }) {
   return null;
 }
 
+function QualChip({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  value: string;
+}) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e6ddc9] bg-[#fdfcf9] px-2.5 py-1 text-[11.5px] text-[#163126]">
+      <Icon className="h-3 w-3 text-[#8b6d3b]" />
+      <span className="text-[#5d7268]">{label}:</span>
+      <span className="font-medium">{value}</span>
+    </span>
+  );
+}
+
 const selectCls =
   "rounded-lg border border-[#e6ddc9] bg-white px-2.5 py-1.5 text-[12px] text-[#163126] outline-none transition focus:border-[#8b6d3b]";
+
+const MESSAGE_FOLD_AT = 180;
 
 export default function LeadCard({
   lead,
@@ -143,11 +315,40 @@ export default function LeadCard({
   const [draft, setDraft] = useState(lead.notes ?? "");
   const [savingNotes, setSavingNotes] = useState(false);
   const [rowError, setRowError] = useState<string | null>(null);
+  const [messageOpen, setMessageOpen] = useState(false);
 
   const meta = STATUS_META[lead.status] ?? STATUS_META.nuevo;
+  const type = leadType(lead);
+  const typeMeta = LEAD_TYPE_META[type];
   const flag = flagEmoji(lead.country);
   const device = lead.device ? DEVICE_LABEL[lead.device] : null;
   const lang = lead.lang ? lead.lang.toUpperCase() : null;
+
+  const name = lead.name?.trim() || null;
+  const email = lead.email?.trim() || null;
+  const phone = lead.phone?.trim() || null;
+  const whats = lead.whatsapp?.trim() || null;
+  const wa = waNumber(lead);
+  const source = campaignSource(lead);
+  const visit = visitPreference(lead.payload);
+
+  const message = lead.message?.trim() || null;
+  const longMessage = (message?.length ?? 0) > MESSAGE_FOLD_AT;
+  const shownMessage =
+    message && longMessage && !messageOpen
+      ? `${message.slice(0, MESSAGE_FOLD_AT).trimEnd()}…`
+      : message;
+
+  const budget = lead.budget_range?.trim() || null;
+  const timeline = lead.timeline
+    ? TIMELINE_LABEL[lead.timeline] ?? lead.timeline
+    : null;
+  const payment = lead.payment
+    ? PAYMENT_LABEL[lead.payment] ?? lead.payment
+    : null;
+  const purpose = lead.purpose
+    ? PURPOSE_LABEL[lead.purpose] ?? lead.purpose
+    : null;
 
   const apply = async (patch: Partial<Lead>) => {
     setRowError(null);
@@ -171,11 +372,16 @@ export default function LeadCard({
           : "border-[#e6ddc9]"
       }`}
     >
-      {/* Línea superior: hora + badge de status */}
+      {/* Línea superior: hora + tipo + badge de status */}
       <div className="flex flex-wrap items-center gap-2">
         <span className="inline-flex items-center gap-1.5 text-[12px] text-[#9ba0a4]">
           <SourceIcon source={lead.source} />
           {relativeTime(lead.created_at)}
+        </span>
+        <span
+          className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${typeMeta.cls}`}
+        >
+          {typeMeta.label}
         </span>
         <span
           className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${meta.cls}`}
@@ -188,6 +394,43 @@ export default function LeadCard({
           </span>
         )}
       </div>
+
+      {/* Contacto */}
+      {(name || email || phone || whats) && (
+        <div className="mt-2.5 min-w-0">
+          {name && (
+            <p className="truncate text-[15px] font-semibold text-[#163126]">
+              {name}
+            </p>
+          )}
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12.5px] text-[#5d7268]">
+            {email && (
+              <a
+                href={`mailto:${email}`}
+                className="inline-flex max-w-full items-center gap-1 text-[#163126] hover:text-[#8b6d3b] hover:underline"
+              >
+                <Mail className="h-3.5 w-3.5 shrink-0 text-[#8b6d3b]" />
+                <span className="truncate">{email}</span>
+              </a>
+            )}
+            {phone && (
+              <a
+                href={`tel:${phone}`}
+                className="inline-flex items-center gap-1 text-[#163126] hover:text-[#8b6d3b] hover:underline"
+              >
+                <Phone className="h-3.5 w-3.5 shrink-0 text-[#8b6d3b]" />
+                {phone}
+              </a>
+            )}
+            {whats && whats !== phone && (
+              <span className="inline-flex items-center gap-1">
+                <MessageCircle className="h-3.5 w-3.5 shrink-0 text-[#25a05f]" />
+                {whats}
+              </span>
+            )}
+          </p>
+        </div>
+      )}
 
       {/* Propiedad */}
       <div className="mt-2.5 min-w-0">
@@ -215,11 +458,13 @@ export default function LeadCard({
           </p>
         ) : (
           <p className="text-[14.5px] italic text-[#5d7268]">
-            Consulta general (botón flotante)
+            {type === "whatsapp_click"
+              ? "Consulta general (botón flotante)"
+              : "Sin propiedad asociada"}
           </p>
         )}
 
-        {/* País · dispositivo · idioma */}
+        {/* País · dispositivo · idioma · fuente */}
         <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-[#5d7268]">
           {flag && (
             <span>
@@ -232,8 +477,62 @@ export default function LeadCard({
             </span>
           )}
           {lang && <span>Idioma: {lang}</span>}
+          {source && (
+            <span className="inline-flex items-center gap-1 text-[11.5px] text-[#9ba0a4]">
+              <Megaphone className="h-3 w-3" /> Fuente: {source}
+            </span>
+          )}
         </p>
       </div>
+
+      {/* Visita preferida (destacada) */}
+      {visit && (
+        <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-[#d7b56d] bg-[#fdf9f0] px-3.5 py-2.5">
+          <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-[#8b6d3b]" />
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-[#8b6d3b]">
+              Visita preferida
+            </p>
+            <p className="text-[13.5px] font-medium text-[#163126]">{visit}</p>
+          </div>
+        </div>
+      )}
+
+      {/* Mensaje */}
+      {message && (
+        <div className="mt-3 rounded-xl border border-[#f0ece3] bg-[#fdfcf9] px-3.5 py-2.5">
+          <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[#163126]">
+            {shownMessage}
+          </p>
+          {longMessage && (
+            <button
+              type="button"
+              onClick={() => setMessageOpen((v) => !v)}
+              className="mt-1 inline-flex items-center gap-1 text-[12px] font-semibold text-[#8b6d3b] transition hover:text-[#163126]"
+            >
+              {messageOpen ? (
+                <>
+                  Ver menos <ChevronUp className="h-3 w-3" />
+                </>
+              ) : (
+                <>
+                  Ver más <ChevronDown className="h-3 w-3" />
+                </>
+              )}
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Calificación */}
+      {(budget || timeline || purpose || payment) && (
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          {budget && <QualChip icon={Wallet} label="Presupuesto" value={budget} />}
+          {timeline && <QualChip icon={Timer} label="Plazo" value={timeline} />}
+          {purpose && <QualChip icon={Target} label="Propósito" value={purpose} />}
+          {payment && <QualChip icon={CreditCard} label="Pago" value={payment} />}
+        </div>
+      )}
 
       {/* Acciones */}
       <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-[#f0ece3] pt-3.5">
@@ -269,6 +568,18 @@ export default function LeadCard({
             ))}
           </select>
         </label>
+
+        {wa && (
+          <a
+            href={`https://wa.me/${wa}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#25a05f] px-3 py-1.5 text-[12px] font-semibold text-white transition hover:bg-[#1f8a52]"
+          >
+            <MessageCircle className="h-3.5 w-3.5" />
+            Abrir WhatsApp
+          </a>
+        )}
 
         <button
           type="button"
