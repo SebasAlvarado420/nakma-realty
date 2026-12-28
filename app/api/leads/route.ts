@@ -296,6 +296,25 @@ export async function POST(req: NextRequest) {
       });
       return r.ok;
     })(),
+    // Aviso operativo al equipo (N8N → WhatsApp del agente); opcional.
+    (async () => {
+      const hook = process.env.ADMIN_NOTIFY_WEBHOOK_URL;
+      if (!hook) return false;
+      const r = await fetch(hook, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          event: "lead.created",
+          lead_id: leadId,
+          lead_type: parsed.lead_type,
+          name: parsed.name,
+          property: [parsed.property_code, parsed.property_title].filter(Boolean).join(" — ") || null,
+          whatsapp: parsed.whatsapp ?? parsed.phone ?? null,
+          source: parsed.source,
+        }),
+      });
+      return r.ok;
+    })(),
     !marketingConsent
       ? Promise.resolve(false)
       : sendMetaServerEvent({

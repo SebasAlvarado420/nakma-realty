@@ -48,7 +48,8 @@ async function main() {
   const pages = ["/", "/listings", "/sell", "/invest", "/es/vender", "/es/invertir"];
   for (const p of pages) {
     const r = await getText(p);
-    const has = r.text.includes('hreflang="x-default"') && r.text.includes('hreflang="es"');
+    // Next emite el atributo como hrefLang (el HTML es case-insensitive).
+    const has = /hreflang="x-default"/i.test(r.text) && /hreflang="es"/i.test(r.text);
     ok(`hreflang en ${p}`, r.status === 200 && has, `status ${r.status}`);
   }
 
@@ -65,6 +66,16 @@ async function main() {
 
   const cron = await fetch(`${BASE}/api/cron/alerts`);
   ok("GET /api/cron/alerts sin secreto → 401", cron.status === 401, `status ${cron.status}`);
+
+  const radarIngest = await fetch(`${BASE}/api/radar/ingest`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ items: [] }),
+  });
+  ok("POST /api/radar/ingest sin llave → 401", radarIngest.status === 401, `status ${radarIngest.status}`);
+
+  const radarRules = await fetch(`${BASE}/api/radar/rules`);
+  ok("GET /api/radar/rules sin llave → 401", radarRules.status === 401, `status ${radarRules.status}`);
 
   const failed = results.filter((r) => !r.pass);
   console.log(`\n${results.length - failed.length}/${results.length} pruebas en verde`);

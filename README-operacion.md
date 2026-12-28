@@ -113,8 +113,64 @@ honeypot) y el matching de alertas (zona/tipo/precio/habitaciones).
 - Google Search Console: verificar con `NEXT_PUBLIC_GSC_VERIFICATION` y
   enviar `https://nakmarealty.com/sitemap.xml`.
 
-## 9. Qué falta de parte del equipo (checklist)
+## 9. Panel de operación (Prompt 3)
 
+### 9.1 Captación: aprobar o descartar candidatas del radar
+Un sistema externo ("radar de vendedores") deja propiedades candidatas en el
+panel. En **Panel → Captación**:
+- Las candidatas llegan a la columna **Nuevas** con dos puntajes 0–100:
+  **Motivación** (señales de que el dueño quiere vender: rebajas, días en
+  mercado) y **Afinidad NAKMA** (si calza con la marca) con sus razones.
+- **Aprobar** crea automáticamente un lead tipo *Vendedor* (fuente radar) en
+  Leads y avisa al webhook. **Descartar** pide el motivo — el radar usa esas
+  decisiones para calibrarse.
+- Después: *Registrar contacto* → *Agendar cita* → *Exclusiva firmada*
+  (opcionalmente crea el borrador del listing en Propiedades).
+- "Mensaje sugerido" genera el primer contacto EN/ES desde la plantilla
+  editable en Configuración.
+
+### 9.2 Analítica
+**Panel → Analítica** tiene pestañas: **Sitio** (la analítica propia de
+siempre), **Canales** (leads y calificados por fuente/campaña, gasto manual
+por canal y costo por lead calificado + embudo completo), **GA4** y
+**Meta Ads** (requieren credenciales, §9.4).
+
+### 9.3 Alertas y Mercado
+- **Alertas**: suscriptores, criterios, envíos; "Convertir en lead"; botón
+  para ejecutar el envío a mano (pide el CRON_SECRET).
+- **Mercado**: estadística por zona×tipo de `market_stats` (la llena el
+  radar); "Exportar informe" abre la vista imprimible con marca NAKMA
+  (guardar como PDF desde el diálogo de impresión).
+
+### 9.4 Conectar GA4 y Meta al panel
+- **GA4**: crear una cuenta de servicio en Google Cloud → descargarle el JSON
+  → darle acceso de *Viewer* a la propiedad GA4 → en Vercel:
+  `GA4_PROPERTY_ID` (el número de la propiedad) y
+  `GOOGLE_SERVICE_ACCOUNT_JSON` (el JSON completo codificado en base64).
+- **Meta Ads**: en Business Manager crear un token de sistema con permiso
+  `ads_read` → en Vercel: `META_AD_ACCOUNT_ID` (act_…) y `META_ADS_TOKEN`.
+
+### 9.5 Contrato del radar (para el equipo de Python/N8N)
+El radar escribe en Supabase con `service_role`, o vía:
+- `GET /api/radar/rules` (header `x-api-key: RADAR_API_KEY`) → zonas/tipos
+  permitidos, rango de precio y `fit_threshold` vigentes (editables en
+  Configuración).
+- `POST /api/radar/ingest` (mismo header) con `{ items: [...] }` (máx 500):
+  upsert por `(source, source_listing_id)`. El servidor mantiene
+  `price_history`, `price_drops`, `days_on_market`, `first_seen_at` y
+  `last_seen_at`, y NUNCA pisa `status`, `notes` ni `assigned_to`.
+- Esquema completo de `prospect_properties` (campos y enums):
+  ver `supabase/migrations/20261228000005_radar_vendedores.sql` y
+  `lib/radar-schema.ts` (ese zod ES el contrato).
+- Bitácora de corridas: tabla `radar_runs` (el radar la escribe; el panel la
+  muestra en Configuración). Estadística mensual: `market_stats`
+  (una fila por zona × tipo × mes, upsert por esa clave).
+
+## 10. Qué falta de parte del equipo (checklist)
+
+- [ ] Correr la migración 0005 (radar) en Supabase: `supabase/migrations/20261228000005_radar_vendedores.sql`
+- [ ] `RADAR_API_KEY` en Vercel (inventada, larga) y compartirla con el equipo del radar
+- [ ] Credenciales de GA4 Data API y Meta Ads para la pestaña Analítica (§9.4)
 - [ ] Correr las 4 migraciones SQL (§1.1)
 - [ ] `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `CRON_SECRET` en Vercel
 - [ ] Crear GTM + GA4 + Pixel/CAPI y poner los IDs (§1.2)
