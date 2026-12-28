@@ -5,6 +5,10 @@ import { Save, Check } from "lucide-react";
 import { useSiteSettings } from "@/lib/site-settings-context";
 import { saveSiteSettings, type SiteSettings } from "@/lib/site-settings-api";
 import { logActivity } from "@/lib/activity-api";
+import { useAdminAccess } from "@/components/admin/settings/useAdminAccess";
+import IntegrationsStatus from "@/components/admin/settings/IntegrationsStatus";
+import RadarRulesForm from "@/components/admin/settings/RadarRulesForm";
+import MessageTemplates from "@/components/admin/settings/MessageTemplates";
 
 const FIELDS: {
   key: keyof SiteSettings;
@@ -32,6 +36,7 @@ const FIELDS: {
 
 export default function AdminSettingsPage() {
   const { settings, refresh } = useSiteSettings();
+  const access = useAdminAccess();
   const [form, setForm] = useState<SiteSettings>(settings);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -122,6 +127,11 @@ export default function AdminSettingsPage() {
             )}
           </div>
         </form>
+
+        {/* ——— Secciones del Prompt 3 (Fase 5) ——— */}
+        <IntegrationsStatus access={access} />
+        <RadarRulesForm access={access} />
+        <MessageTemplates access={access} />
       </div>
     </section>
   );
