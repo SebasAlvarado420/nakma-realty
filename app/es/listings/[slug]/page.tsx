@@ -1,7 +1,8 @@
 // Ficha en español: /es/listings/[slug] — metadatos ES (desde translations)
 // + hreflang par con la versión EN. Renderiza el mismo cliente de la ficha.
 import type { Metadata } from "next";
-import { fetchPropertyBySlug } from "@/lib/properties-api";
+import { notFound } from "next/navigation";
+import { fetchProperties, fetchPropertyBySlug } from "@/lib/properties-api";
 import type { Property } from "@/types/property";
 import PropertyPageClient from "@/app/listings/[slug]/PropertyPageClient";
 
@@ -73,6 +74,23 @@ export default async function PropertyEsPage({ params }: Props) {
   const { slug } = await params;
   const property = await fetchPropertyBySlug(slug);
 
+  // 404 real para slugs inexistentes.
+  if (!property) notFound();
+
+  let related: Property[] = [];
+  try {
+    const all = (await fetchProperties()).filter((p) => !p.archived);
+    const sameProvince = all.filter(
+      (p) => p.id !== property.id && p.province === property.province
+    );
+    const others = all.filter(
+      (p) => p.id !== property.id && p.province !== property.province
+    );
+    related = [...sameProvince, ...others].slice(0, 3);
+  } catch {
+    related = [];
+  }
+
   const listingLd = property
     ? {
         "@context": "https://schema.org",
@@ -101,7 +119,7 @@ export default async function PropertyEsPage({ params }: Props) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(listingLd) }}
         />
       )}
-      <PropertyPageClient />
+      <PropertyPageClient initialProperty={property} initialRelated={related} />
     </>
   );
 }

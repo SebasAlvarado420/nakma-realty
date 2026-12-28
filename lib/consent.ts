@@ -32,6 +32,15 @@ export function setConsent(choice: ConsentChoice): StoredConsent {
   } catch {
     // sin almacenamiento, el banner volverá a aparecer; no es fatal
   }
+  // Cookie espejo de primera parte: el servidor la lee para decidir si manda
+  // eventos a Meta CAPI / GA4 Measurement Protocol.
+  try {
+    document.cookie = `${KEY}=${choice}; path=/; max-age=${60 * 60 * 24 * 180}; samesite=lax${
+      location.protocol === "https:" ? "; secure" : ""
+    }`;
+  } catch {
+    /* ignore */
+  }
   applyConsentToVendors(choice);
   return value;
 }

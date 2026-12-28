@@ -7,7 +7,11 @@ export const metadata: Metadata = {
     "Estimate the returns of a vacation rental investment in Costa Rica: net yield, monthly cash flow and 5-year value, with real assumptions per zone from NAKMA Realty.",
   alternates: {
     canonical: "/invest",
-    languages: { "es-CR": "/es/invertir" },
+    languages: {
+      en: "https://nakmarealty.com/invest",
+      es: "https://nakmarealty.com/es/invertir",
+      "x-default": "https://nakmarealty.com/invest",
+    },
   },
   robots: { index: true, follow: true },
 };

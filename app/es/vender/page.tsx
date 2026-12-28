@@ -7,7 +7,11 @@ export const metadata: Metadata = {
     "Descubra cuánto vale su propiedad en Costa Rica. Solicite un informe de precio gratuito y confidencial de NAKMA Realty — con datos reales del mercado y sin compromiso.",
   alternates: {
     canonical: "/es/vender",
-    languages: { en: "/sell" },
+    languages: {
+      en: "https://nakmarealty.com/sell",
+      es: "https://nakmarealty.com/es/vender",
+      "x-default": "https://nakmarealty.com/sell",
+    },
   },
   robots: { index: true, follow: true },
 };

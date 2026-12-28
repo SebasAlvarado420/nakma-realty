@@ -274,6 +274,9 @@ export async function POST(req: NextRequest) {
     .filter(Boolean);
   const auto = autoReplyHtml(parsed);
   const eventId = parsed.event_id || `srv-${leadId}`;
+  // Cookie espejo del banner: los eventos publicitarios de servidor (CAPI /
+  // GA4 MP) solo se mandan si el visitante aceptó las cookies de medición.
+  const marketingConsent = req.cookies.get("nakma_consent")?.value === "granted";
 
   const results = await Promise.allSettled([
     sendEmail(
@@ -293,7 +296,9 @@ export async function POST(req: NextRequest) {
       });
       return r.ok;
     })(),
-    sendMetaServerEvent({
+    !marketingConsent
+      ? Promise.resolve(false)
+      : sendMetaServerEvent({
       eventName: parsed.lead_type === "schedule" ? "Schedule" : "Lead",
       eventId,
       eventSourceUrl: parsed.page_url ? `${SITE_URL}${parsed.page_url}` : SITE_URL,
@@ -309,7 +314,9 @@ export async function POST(req: NextRequest) {
         property_id: parsed.property_code ?? undefined,
       },
     }),
-    sendGa4ServerEvent({
+    !marketingConsent
+      ? Promise.resolve(false)
+      : sendGa4ServerEvent({
       clientId: parsed.visitor_id ?? null,
       name: "lead_submit_server",
       params: {
