@@ -12,6 +12,7 @@ import Footer from "@/components/layout/Footer";
 import Providers from "@/components/providers";
 import WhatsAppButton from "@/components/ui/WhatsAppButton";
 import AnalyticsTracker from "@/components/AnalyticsTracker";
+import MarketingScripts from "@/components/MarketingScripts";
 
 // Brand wordmark + editorial serif headlines (stand-in for "Tan Mon Cheri")
 const brandSerif = Cormorant_Garamond({
@@ -60,8 +61,18 @@ export const metadata: Metadata = {
     "Costa Rica luxury villas",
   ],
   authors: [{ name: "NAKMA Realty" }],
-  alternates: { canonical: "/" },
+  alternates: {
+    canonical: "/",
+    languages: {
+      en: `${SITE_URL}/`,
+      es: `${SITE_URL}/es`,
+      "x-default": `${SITE_URL}/`,
+    },
+  },
   robots: { index: true, follow: true },
+  ...(process.env.NEXT_PUBLIC_GSC_VERIFICATION
+    ? { verification: { google: process.env.NEXT_PUBLIC_GSC_VERIFICATION } }
+    : {}),
   openGraph: {
     type: "website",
     locale: "en_US",
@@ -71,22 +82,12 @@ export const metadata: Metadata = {
     title: "NAKMA Realty — Luxury Real Estate in Costa Rica",
     description:
       "Natural, refined real estate rooted in Costa Rica. Explore curated homes, land, and investment opportunities along the coast, valley, and rainforest.",
-    images: [
-      {
-        url: "https://images.pexels.com/photos/17302366/pexels-photo-17302366.jpeg?auto=compress&cs=tinysrgb&w=1200&h=630&fit=crop",
-        width: 1200,
-        height: 630,
-        alt: "Costa Rica's Pacific coast — NAKMA Realty",
-      },
-    ],
+    // La imagen la genera app/opengraph-image.tsx con una foto propia.
   },
   twitter: {
     card: "summary_large_image",
     title: "NAKMA Realty — Luxury Real Estate in Costa Rica",
     description: "Natural, refined real estate rooted in Costa Rica.",
-    images: [
-      "https://images.pexels.com/photos/17302366/pexels-photo-17302366.jpeg?auto=compress&cs=tinysrgb&w=1200&h=630&fit=crop",
-    ],
   },
 };
 
@@ -114,8 +115,11 @@ const jsonLd = {
         { "@type": "AdministrativeArea", name: "Guanacaste" },
         { "@type": "AdministrativeArea", name: "Puntarenas" },
         { "@type": "AdministrativeArea", name: "San José" },
+        { "@type": "AdministrativeArea", name: "Alajuela" },
+        { "@type": "AdministrativeArea", name: "Heredia" },
         { "@type": "Place", name: "Central Pacific" },
       ],
+      openingHours: "Mo-Sa 08:00-18:00",
       address: { "@type": "PostalAddress", addressCountry: "CR" },
       knowsLanguage: ["en", "es"],
       sameAs: [
@@ -164,6 +168,7 @@ export default function RootLayout({
           <Footer />
           <WhatsAppButton />
           <AnalyticsTracker />
+          <MarketingScripts />
         </Providers>
         <Analytics />
         <SpeedInsights />

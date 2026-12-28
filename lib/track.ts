@@ -21,6 +21,8 @@ export type TrackInput = {
   meta?: Record<string, unknown>;
 };
 
+import { mkViewListing, mkClickWhatsApp, mkSearchListings } from "@/lib/analytics";
+
 const VID_KEY = "nk_vid";
 const SID_KEY = "nk_sid";
 
@@ -98,6 +100,16 @@ function post(url: string, body: Record<string, unknown>) {
 export function track(input: TrackInput) {
   if (!isBrowser()) return;
   if (location.pathname.startsWith("/admin")) return;
+  // Reenvío a GA4/Meta (lib/analytics.ts) de los eventos de marketing clave.
+  if (input.type === "property_view") {
+    mkViewListing({
+      property_id: input.prop_code ?? null,
+      title: input.prop_title ?? null,
+      slug: input.path ?? location.pathname,
+    });
+  } else if (input.type === "search" && input.query) {
+    mkSearchListings({ query: input.query });
+  }
   const session = getSession();
   post("/api/track", {
     ...input,
@@ -123,6 +135,10 @@ export function trackLead(input: {
   origin?: string;
 }) {
   if (!isBrowser()) return;
+  mkClickWhatsApp({
+    property_id: input.prop_code ?? null,
+    placement: input.origin ?? "unknown",
+  });
   track({
     type: "whatsapp_click",
     prop_code: input.prop_code ?? null,
