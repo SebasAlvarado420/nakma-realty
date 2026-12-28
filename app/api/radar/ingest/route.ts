@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { IngestBody, type ProspectPropertyInputT } from "@/lib/radar-schema";
 import { mergeProspect, type PrevProspect } from "@/lib/radar-merge";
+import { radarKeyOk } from "@/lib/radar-auth";
 
 export const maxDuration = 60;
 
@@ -28,8 +29,7 @@ function serviceClient() {
 }
 
 export async function POST(req: NextRequest) {
-  const apiKey = process.env.RADAR_API_KEY;
-  if (!apiKey || req.headers.get("x-api-key") !== apiKey) {
+  if (!radarKeyOk(req)) {
     return NextResponse.json({ ok: false, error: "forbidden" }, { status: 401 });
   }
 

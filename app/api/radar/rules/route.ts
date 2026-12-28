@@ -3,10 +3,10 @@
 // Autenticación: header x-api-key = RADAR_API_KEY.
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { radarKeyOk } from "@/lib/radar-auth";
 
 export async function GET(req: NextRequest) {
-  const apiKey = process.env.RADAR_API_KEY;
-  if (!apiKey || req.headers.get("x-api-key") !== apiKey) {
+  if (!radarKeyOk(req)) {
     return NextResponse.json({ ok: false, error: "forbidden" }, { status: 401 });
   }
 
