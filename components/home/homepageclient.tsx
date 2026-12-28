@@ -9,6 +9,7 @@ import RegionsSection from "@/components/home/RegionsSection";
 import ParallaxNatureSection from "@/components/home/ParallaxNatureSection";
 import NatureIntroSection from "@/components/home/NatureIntroSection";
 import CTASection from "@/components/home/CTASection";
+import TestimonialsSection from "@/components/home/TestimonialsSection";
 import { useProperties } from "@/lib/propertiescontext";
 import { useLang } from "@/lib/i18n";
 
@@ -103,6 +104,7 @@ export default function HomePageClient() {
       />
 
       {/* 8. Final CTA */}
+      <TestimonialsSection />
       <CTASection />
     </>
   );

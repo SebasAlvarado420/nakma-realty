@@ -21,6 +21,7 @@ import {
   FolderOpen,
   MessagesSquare,
   BookOpen,
+  Quote,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import {
@@ -52,6 +53,7 @@ const NAV: NavItem[] = [
   { href: "/admin/chat", label: "Chat", icon: MessagesSquare, roles: STAFF },
   { href: "/admin/files", label: "Archivos", icon: FolderOpen, roles: STAFF },
   { href: "/admin/guide", label: "Guía", icon: BookOpen, roles: STAFF },
+  { href: "/admin/testimonials", label: "Testimonios", icon: Quote, roles: ["owner", "admin", "marketing"] },
   { href: "/admin/team", label: "Equipo", icon: Users, roles: ADMINS },
   { href: "/admin/settings", label: "Datos del negocio", icon: Settings, roles: ADMINS },
   { href: "/admin/activity", label: "Historial", icon: History, roles: ADMINS },

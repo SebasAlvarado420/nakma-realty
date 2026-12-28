@@ -43,6 +43,8 @@ export function rowToProperty(r: any): Property {
     propertyType: r.property_type ?? undefined,
     archived: !!r.archived,
     translations: r.translations ?? undefined,
+    listedAt: r.listed_at ?? undefined,
+    soldAt: r.sold_at ?? undefined,
   };
 }
 
@@ -81,6 +83,10 @@ export function propertyToRow(p: Partial<Property>) {
     property_type: p.propertyType ?? null,
     archived: p.archived ?? false,
     translations: p.translations ?? null,
+    // Solo se envían si el formulario los setea (las columnas llegan con la
+    // migración 20261227000004; así el guardado no se rompe antes de correrla).
+    ...(p.listedAt !== undefined ? { listed_at: p.listedAt || null } : {}),
+    ...(p.soldAt !== undefined ? { sold_at: p.soldAt || null } : {}),
   };
 }
 

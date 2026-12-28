@@ -95,4 +95,7 @@ export type Property = {
   archived?: boolean;
   /** DeepL auto-translations of the free-text fields, keyed by language. */
   translations?: { en?: PropertyTranslation; es?: PropertyTranslation };
+  /** Fechas para el badge "Vendida en N días" (Fase 5). */
+  listedAt?: string;
+  soldAt?: string;
 };

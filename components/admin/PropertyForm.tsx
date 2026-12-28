@@ -33,6 +33,8 @@ type FormState = {
   priceOnRequest: boolean;
   priceStartingFrom: boolean;
   status: string;
+  listedAt: string;
+  soldAt: string;
   rentPrice: string;
   featured: string;
   exclusive: string;
@@ -56,7 +58,7 @@ type FormState = {
 
 const emptyForm: FormState = {
   title: "", slug: "", location: "", province: "", agentId: "", propertyType: "",
-  listingType: "sale", price: "", priceOnRequest: false, priceStartingFrom: false, status: "", rentPrice: "", featured: "No", exclusive: "No",
+  listingType: "sale", price: "", priceOnRequest: false, priceStartingFrom: false, status: "", listedAt: "", soldAt: "", rentPrice: "", featured: "No", exclusive: "No",
   landSize: "", constructionSize: "", bedrooms: "", bathrooms: "",
   hoa: "", address: "", lat: "", lng: "",
   image: "", gallery: "", video: "", highlights: "", description: "",
@@ -97,6 +99,8 @@ function fromProperty(p: Property): FormState {
     priceOnRequest: p.priceOnRequest ?? false,
     priceStartingFrom: p.priceStartingFrom ?? false,
     status: p.status ?? "",
+    listedAt: p.listedAt ?? "",
+    soldAt: p.soldAt ?? "",
     rentPrice: p.rentPrice ?? "",
     featured: p.featured ? "Yes" : "No",
     exclusive: p.exclusive ? "Yes" : "No",
@@ -310,6 +314,10 @@ export default function PropertyForm({ existing }: { existing?: Property }) {
         | "sold"
         | "rented"
         | undefined,
+      // Fechas del badge "Vendida en N días": solo se envían si se llenaron
+      // (las columnas llegan con la migración 20261227000004).
+      ...(form.listedAt ? { listedAt: form.listedAt } : {}),
+      ...(form.soldAt ? { soldAt: form.soldAt } : {}),
       rentPrice: form.rentPrice.trim() || undefined,
       featured: form.featured === "Yes",
       exclusive: form.exclusive === "Yes",
@@ -485,6 +493,16 @@ export default function PropertyForm({ existing }: { existing?: Property }) {
               <option value="rented">Rented</option>
             </select>
           </Field>
+          {(form.status === "sold" || form.status === "rented") && (
+            <div className="grid grid-cols-2 gap-5">
+              <Field label="Fecha de publicación" hint="Para el badge “Vendida en N días”.">
+                <input type="date" name="listedAt" value={form.listedAt} onChange={handleChange} className={inputCls} />
+              </Field>
+              <Field label="Fecha de venta/alquiler" hint="Ambas fechas → badge en la ficha.">
+                <input type="date" name="soldAt" value={form.soldAt} onChange={handleChange} className={inputCls} />
+              </Field>
+            </div>
+          )}
           <Field label="Rent Price" hint="Optional — only for rentals.">
             <input name="rentPrice" value={form.rentPrice} onChange={handleChange} className={inputCls} placeholder="$4,500/mo" />
           </Field>
