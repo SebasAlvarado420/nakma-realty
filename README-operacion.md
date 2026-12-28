@@ -151,20 +151,27 @@ por canal y costo por lead calificado + embudo completo), **GA4** y
   `ads_read` → en Vercel: `META_AD_ACCOUNT_ID` (act_…) y `META_ADS_TOKEN`.
 
 ### 9.5 Contrato del radar (para el equipo de Python/N8N)
-El radar escribe en Supabase con `service_role`, o vía:
-- `GET /api/radar/rules` (header `x-api-key: RADAR_API_KEY`) → zonas/tipos
-  permitidos, rango de precio y `fit_threshold` vigentes (editables en
-  Configuración).
-- `POST /api/radar/ingest` (mismo header) con `{ items: [...] }` (máx 500):
+Autenticación de todos los endpoints: header `x-api-key` con `RADAR_API_KEY`
+o `RADAR_API_KEY_2` (dos llaves válidas a la vez para poder rotar sin cortar
+el servicio). El radar NO necesita la llave de Supabase: todo pasa por la API.
+- `GET /api/radar/rules` → zonas/tipos permitidos, rango de precio y
+  `fit_threshold` vigentes (editables en Configuración).
+- `POST /api/radar/ingest` con `{ items: [...] }` (máx 500):
   upsert por `(source, source_listing_id)`. El servidor mantiene
   `price_history`, `price_drops`, `days_on_market`, `first_seen_at` y
   `last_seen_at`, y NUNCA pisa `status`, `notes` ni `assigned_to`.
+- `POST /api/radar/market-stats` con `{ stats: [...] }` (máx 500): upsert de
+  la estadística mensual por `(zone, property_type, month)` — alimenta el
+  módulo Mercado y el valuador.
+- `POST /api/radar/runs`: bitácora de corridas. Sin `id` inserta una corrida
+  (status `running`) y devuelve su `id`; con `id` la actualiza
+  (`listings_seen`, `listings_new`, `errors`, `status`, `finished: true`).
 - Esquema completo de `prospect_properties` (campos y enums):
   ver `supabase/migrations/20261228000005_radar_vendedores.sql` y
   `lib/radar-schema.ts` (ese zod ES el contrato).
-- Bitácora de corridas: tabla `radar_runs` (el radar la escribe; el panel la
-  muestra en Configuración). Estadística mensual: `market_stats`
-  (una fila por zona × tipo × mes, upsert por esa clave).
+- Implementación de referencia: repo privado `SebasAlvarado420/nakma-radar`
+  (rastreador Python de Encuentra24 con normalización, puntajes y corrida
+  diaria programada).
 
 ## 10. Qué falta de parte del equipo (checklist)
 
