@@ -19,6 +19,7 @@ import { PROPERTY_TYPES } from "@/types/property";
 import PropertyCard from "@/components/property/PropertyCard";
 import RangeSlider from "@/components/ui/RangeSlider";
 import Reveal from "@/components/ui/Reveal";
+import AlertForm from "@/components/forms/AlertForm";
 
 const PropertiesMap = dynamic(() => import("./PropertiesMap"), {
   ssr: false,
@@ -397,6 +398,11 @@ export default function ListingsExplorer() {
             </button>
           </div>
         )}
+
+        {/* ── Alerta de propiedades nuevas ───────────────────── */}
+        <div className="mt-16">
+          <AlertForm />
+        </div>
       </div>
     </section>
   );
