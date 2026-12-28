@@ -25,6 +25,7 @@ import {
   Radar,
   BellRing,
   TrendingUp,
+  ChevronDown,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import {
@@ -46,24 +47,63 @@ type NavItem = {
   roles: Role[];
 };
 
-const NAV: NavItem[] = [
-  { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true, roles: STAFF },
-  { href: "/admin/stats", label: "Analítica", icon: BarChart3, roles: ["owner", "admin", "broker", "marketing", "dev"] },
-  { href: "/admin/leads", label: "Leads", icon: MessageCircle, roles: ["owner", "admin", "broker", "marketing"] },
-  { href: "/admin/captacion", label: "Captación", icon: Radar, roles: ["owner", "admin", "broker"] },
-  { href: "/admin/alertas", label: "Alertas", icon: BellRing, roles: ["owner", "admin", "broker", "marketing"] },
-  { href: "/admin/mercado", label: "Mercado", icon: TrendingUp, roles: ["owner", "admin", "broker", "marketing"] },
-  { href: "/admin/properties", label: "Propiedades", icon: Building2, roles: ["owner", "admin", "broker"] },
-  { href: "/admin/archived", label: "Archivadas", icon: Archive, roles: ["owner", "admin", "broker"] },
-  { href: "/admin/tasks", label: "Tareas", icon: ClipboardList, roles: STAFF },
-  { href: "/admin/chat", label: "Chat", icon: MessagesSquare, roles: STAFF },
-  { href: "/admin/files", label: "Archivos", icon: FolderOpen, roles: STAFF },
-  { href: "/admin/guide", label: "Guía", icon: BookOpen, roles: STAFF },
-  { href: "/admin/testimonials", label: "Testimonios", icon: Quote, roles: ["owner", "admin", "marketing"] },
-  { href: "/admin/team", label: "Equipo", icon: Users, roles: ADMINS },
-  { href: "/admin/settings", label: "Datos del negocio", icon: Settings, roles: ADMINS },
-  { href: "/admin/activity", label: "Historial", icon: History, roles: ADMINS },
+type NavGroup = {
+  id: string;
+  /** null = sin encabezado (siempre visible arriba, no colapsable). */
+  title: string | null;
+  items: NavItem[];
+};
+
+const NAV_GROUPS: NavGroup[] = [
+  {
+    id: "principal",
+    title: null,
+    items: [
+      { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true, roles: STAFF },
+      { href: "/admin/stats", label: "Analítica", icon: BarChart3, roles: ["owner", "admin", "broker", "marketing", "dev"] },
+    ],
+  },
+  {
+    id: "ventas",
+    title: "Ventas",
+    items: [
+      { href: "/admin/leads", label: "Leads", icon: MessageCircle, roles: ["owner", "admin", "broker", "marketing"] },
+      { href: "/admin/captacion", label: "Captación", icon: Radar, roles: ["owner", "admin", "broker"] },
+      { href: "/admin/alertas", label: "Alertas", icon: BellRing, roles: ["owner", "admin", "broker", "marketing"] },
+      { href: "/admin/mercado", label: "Mercado", icon: TrendingUp, roles: ["owner", "admin", "broker", "marketing"] },
+    ],
+  },
+  {
+    id: "propiedades",
+    title: "Propiedades",
+    items: [
+      { href: "/admin/properties", label: "Propiedades", icon: Building2, roles: ["owner", "admin", "broker"] },
+      { href: "/admin/archived", label: "Archivadas", icon: Archive, roles: ["owner", "admin", "broker"] },
+      { href: "/admin/testimonials", label: "Testimonios", icon: Quote, roles: ["owner", "admin", "marketing"] },
+    ],
+  },
+  {
+    id: "equipo",
+    title: "Equipo",
+    items: [
+      { href: "/admin/tasks", label: "Tareas", icon: ClipboardList, roles: STAFF },
+      { href: "/admin/chat", label: "Chat", icon: MessagesSquare, roles: STAFF },
+      { href: "/admin/files", label: "Archivos", icon: FolderOpen, roles: STAFF },
+      { href: "/admin/guide", label: "Guía", icon: BookOpen, roles: STAFF },
+      { href: "/admin/team", label: "Equipo", icon: Users, roles: ADMINS },
+    ],
+  },
+  {
+    id: "sistema",
+    title: "Sistema",
+    items: [
+      { href: "/admin/settings", label: "Datos del negocio", icon: Settings, roles: ADMINS },
+      { href: "/admin/activity", label: "Historial", icon: History, roles: ADMINS },
+    ],
+  },
 ];
+
+const NAV_OPEN_KEY = "nk_nav_open";
 
 type Toast = { id: number; text: string };
 
@@ -79,6 +119,31 @@ export default function AdminShell({
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
+  // Estado de secciones colapsables en móvil (recordado en localStorage).
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
+    if (typeof window === "undefined") return {};
+    try {
+      const raw = window.localStorage.getItem(NAV_OPEN_KEY);
+      const parsed: unknown = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === "object"
+        ? (parsed as Record<string, boolean>)
+        : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const toggleGroup = (id: string, next: boolean) => {
+    setOpenGroups((prev) => {
+      const updated = { ...prev, [id]: next };
+      try {
+        window.localStorage.setItem(NAV_OPEN_KEY, JSON.stringify(updated));
+      } catch {
+        // localStorage puede no estar disponible (modo privado); el estado vive en memoria.
+      }
+      return updated;
+    });
+  };
 
   // Notificaciones en vivo dentro del panel (además del push del celular):
   // nuevos leads para todos; tareas solo para quien las recibe.
@@ -151,7 +216,12 @@ export default function AdminShell({
   const isActive = (href: string, exact?: boolean) =>
     exact ? pathname === href : pathname === href || pathname.startsWith(href + "/");
 
-  const visibleNav = NAV.filter((n) => n.roles.includes(profile.role));
+  // Misma lógica ACCESS de siempre: se filtra cada grupo por rol y los
+  // grupos que quedan vacíos no se muestran (ni su encabezado).
+  const visibleGroups = NAV_GROUPS.map((g) => ({
+    ...g,
+    items: g.items.filter((n) => n.roles.includes(profile.role)),
+  })).filter((g) => g.items.length > 0);
   const allowed = canAccess(profile.role, pathname ?? "/admin");
   const canManageProps = (["owner", "admin", "broker"] as Role[]).includes(profile.role);
 
@@ -163,30 +233,67 @@ export default function AdminShell({
       .join("")
       .toUpperCase() || "N";
 
-  const NavLinks = (
-    <nav className="flex flex-1 flex-col gap-1">
-      {visibleNav.map(({ href, label, icon: Icon, exact }) => {
-        const active = isActive(href, exact);
+  const renderNav = (collapsible: boolean) => (
+    <nav className="flex flex-1 flex-col">
+      {visibleGroups.map((group) => {
+        const hasActive = group.items.some((n) => isActive(n.href, n.exact));
+        // En desktop (y en el grupo sin encabezado) siempre expandido; en móvil,
+        // abierta la sección guardada o, si no hay preferencia, la de la ruta activa.
+        const expanded =
+          !collapsible || group.title === null || (openGroups[group.id] ?? hasActive);
+        const links = group.items.map(({ href, label, icon: Icon, exact }) => {
+          const active = isActive(href, exact);
+          return (
+            <Link
+              key={href}
+              href={href}
+              onClick={() => setOpen(false)}
+              className={`group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13.5px] font-medium transition ${
+                active
+                  ? "bg-white/12 text-white"
+                  : "text-white/60 hover:bg-white/6 hover:text-white"
+              }`}
+            >
+              <Icon className={`h-[18px] w-[18px] ${active ? "text-[#d7b56d]" : ""}`} />
+              {label}
+            </Link>
+          );
+        });
         return (
-          <Link
-            key={href}
-            href={href}
-            onClick={() => setOpen(false)}
-            className={`group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13.5px] font-medium transition ${
-              active
-                ? "bg-white/12 text-white"
-                : "text-white/60 hover:bg-white/6 hover:text-white"
-            }`}
-          >
-            <Icon className={`h-[18px] w-[18px] ${active ? "text-[#d7b56d]" : ""}`} />
-            {label}
-          </Link>
+          <div key={group.id} className="mb-1">
+            {group.title !== null &&
+              (collapsible ? (
+                <button
+                  type="button"
+                  onClick={() => toggleGroup(group.id, !expanded)}
+                  aria-expanded={expanded}
+                  className="flex w-full items-center justify-between px-3.5 pb-1.5 pt-3.5 text-left"
+                >
+                  <span className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.26em] text-[#d7b56d]/80">
+                    {group.title}
+                    {!expanded && hasActive && (
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#d7b56d]" />
+                    )}
+                  </span>
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 text-white/40 transition-transform ${
+                      expanded ? "" : "-rotate-90"
+                    }`}
+                  />
+                </button>
+              ) : (
+                <p className="px-3.5 pb-1.5 pt-3.5 text-[10px] font-semibold uppercase tracking-[0.26em] text-[#d7b56d]/80">
+                  {group.title}
+                </p>
+              ))}
+            {expanded && <div className="flex flex-col gap-1">{links}</div>}
+          </div>
         );
       })}
     </nav>
   );
 
-  const SidebarInner = (
+  const renderSidebar = (collapsible: boolean) => (
     <div className="flex h-full flex-col overflow-y-auto bg-[#132a20] px-4 py-6">
       <div className="px-2.5">
         <p className="nakma-brand text-[20px] tracking-[0.28em] text-white">NAKMA</p>
@@ -195,7 +302,7 @@ export default function AdminShell({
         </p>
       </div>
 
-      <div className="mt-8 flex-1">{NavLinks}</div>
+      <div className="mt-6 flex-1">{renderNav(collapsible)}</div>
 
       {canManageProps && (
         <Link
@@ -237,7 +344,7 @@ export default function AdminShell({
     <div className="min-h-screen bg-[#f7f2e8]">
       {/* Desktop sidebar (fixed) */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[248px] lg:block">
-        {SidebarInner}
+        {renderSidebar(false)}
       </aside>
 
       {/* Mobile top bar */}
@@ -269,7 +376,7 @@ export default function AdminShell({
             >
               <X className="h-5 w-5" />
             </button>
-            {SidebarInner}
+            {renderSidebar(true)}
           </div>
         </div>
       )}
