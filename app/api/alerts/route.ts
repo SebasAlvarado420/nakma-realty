@@ -71,9 +71,12 @@ export async function POST(req: NextRequest) {
   const confirm_token = randomUUID().replace(/-/g, "");
   const unsubscribe_token = randomUUID().replace(/-/g, "");
 
-  const { data: alert, error } = await sb
+  // Id generado aquí: no se pide la fila de vuelta (SELECT es solo-staff).
+  const alertId = randomUUID();
+  const { error } = await sb
     .from("property_alerts")
     .insert({
+      id: alertId,
       email: data.email,
       name: data.name ?? null,
       phone: data.phone ?? null,
@@ -95,12 +98,10 @@ export async function POST(req: NextRequest) {
       utm_content: data.utm_content ?? null,
       referrer: data.referrer ?? null,
       landing_page: data.landing_page ?? null,
-    })
-    .select("id")
-    .single();
+    });
 
-  if (error || !alert) {
-    console.error("POST /api/alerts insert:", error?.message);
+  if (error) {
+    console.error("POST /api/alerts insert:", error.message);
     return NextResponse.json({ ok: false, error: "db" }, { status: 500 });
   }
 
@@ -132,7 +133,7 @@ export async function POST(req: NextRequest) {
         min_price: data.min_price ?? null,
         max_price: data.max_price ?? null,
         bedrooms_min: data.bedrooms_min ?? null,
-        alert_id: alert.id,
+        alert_id: alertId,
       },
     })
     .then(() => {});
@@ -161,5 +162,5 @@ export async function POST(req: NextRequest) {
     html
   );
 
-  return NextResponse.json({ ok: true, alert_id: alert.id, confirmation_sent: emailed });
+  return NextResponse.json({ ok: true, alert_id: alertId, confirmation_sent: emailed });
 }

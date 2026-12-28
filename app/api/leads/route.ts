@@ -12,7 +12,7 @@
 // se pierde porque falle un tercero.
 
 import { NextRequest, NextResponse } from "next/server";
-import { createHash } from "crypto";
+import { createHash, randomUUID } from "crypto";
 import type { z } from "zod";
 import { LeadSchema } from "@/lib/lead-schema";
 import { getServerSupabase } from "@/lib/supabase-admin";
@@ -214,9 +214,13 @@ export async function POST(req: NextRequest) {
     req.headers.get("x-vercel-ip-country") || req.headers.get("cf-ipcountry") || null;
   const ipHash = createHash("sha256").update(`nakma:${ip}`).digest("hex").slice(0, 32);
 
-  const { data: lead, error } = await sb
+  // El id se genera aquí (no se pide la fila de vuelta: la política de
+  // lectura de leads es solo-staff y un SELECT post-insert anónimo falla).
+  const leadId = randomUUID();
+  const { error } = await sb
     .from("leads")
     .insert({
+      id: leadId,
       lead_type: parsed.lead_type,
       source: parsed.source,
       name: parsed.name,
@@ -250,16 +254,12 @@ export async function POST(req: NextRequest) {
       consent_text_version: parsed.consent_text_version,
       event_id: parsed.event_id ?? null,
       payload: parsed.payload ?? null,
-    })
-    .select("id")
-    .single();
+    });
 
-  if (error || !lead) {
-    console.error("POST /api/leads insert:", error?.message);
+  if (error) {
+    console.error("POST /api/leads insert:", error.message);
     return NextResponse.json({ ok: false, error: "db" }, { status: 500 });
   }
-
-  const leadId = lead.id as string;
 
   // Historial
   void sb

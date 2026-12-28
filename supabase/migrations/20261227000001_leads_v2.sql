@@ -4,6 +4,10 @@
 -- viven ahí y disparan la Edge Function `notify`). Idempotente.
 -- ============================================================
 
+-- El candado original de source solo aceptaba clics de WhatsApp; ahora
+-- entran formularios con sources nuevos (listing_form, contact, etc.).
+alter table public.leads drop constraint if exists leads_source_check;
+
 -- Tipo de lead y datos de contacto
 alter table public.leads add column if not exists lead_type text not null default 'whatsapp_click';
 alter table public.leads add column if not exists name text;
