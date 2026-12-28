@@ -15,6 +15,13 @@ const NAV = [
   { href: "/contact-us", key: "nav.contact" },
 ];
 
+// Páginas de captación y legal (textos locales: lib/i18n.tsx no se toca).
+const EXTRA_NAV: { href: string; en: string; es: string }[] = [
+  { href: "/sell", en: "Sell your property", es: "Venda su propiedad" },
+  { href: "/invest", en: "Investment calculator", es: "Calculadora de inversión" },
+  { href: "/privacy", en: "Privacy policy", es: "Política de privacidad" },
+];
+
 export default function Footer() {
   const { t, lang } = useLang();
   const { settings } = useSiteSettings();
@@ -59,6 +66,15 @@ export default function Footer() {
                   className="nakma-body text-[14px] text-white/55 transition-colors hover:text-white"
                 >
                   {t(key)}
+                </Link>
+              ))}
+              {EXTRA_NAV.map(({ href, en, es }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  className="nakma-body text-[14px] text-white/55 transition-colors hover:text-white"
+                >
+                  {lang === "es" ? es : en}
                 </Link>
               ))}
             </nav>
