@@ -22,6 +22,9 @@ import {
   MessagesSquare,
   BookOpen,
   Quote,
+  Radar,
+  BellRing,
+  TrendingUp,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import {
@@ -45,8 +48,11 @@ type NavItem = {
 
 const NAV: NavItem[] = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true, roles: STAFF },
-  { href: "/admin/stats", label: "Estadísticas", icon: BarChart3, roles: ["owner", "admin", "broker", "marketing", "dev"] },
+  { href: "/admin/stats", label: "Analítica", icon: BarChart3, roles: ["owner", "admin", "broker", "marketing", "dev"] },
   { href: "/admin/leads", label: "Leads", icon: MessageCircle, roles: ["owner", "admin", "broker", "marketing"] },
+  { href: "/admin/captacion", label: "Captación", icon: Radar, roles: ["owner", "admin", "broker"] },
+  { href: "/admin/alertas", label: "Alertas", icon: BellRing, roles: ["owner", "admin", "broker", "marketing"] },
+  { href: "/admin/mercado", label: "Mercado", icon: TrendingUp, roles: ["owner", "admin", "broker", "marketing"] },
   { href: "/admin/properties", label: "Propiedades", icon: Building2, roles: ["owner", "admin", "broker"] },
   { href: "/admin/archived", label: "Archivadas", icon: Archive, roles: ["owner", "admin", "broker"] },
   { href: "/admin/tasks", label: "Tareas", icon: ClipboardList, roles: STAFF },
@@ -109,6 +115,19 @@ export default function AdminShell({
       )
       .on(
         "postgres_changes",
+        { event: "INSERT", schema: "public", table: "prospect_properties" },
+        (payload) => {
+          const r = payload.new as { title?: string; zone?: string };
+          if (!(["owner", "admin", "broker"] as Role[]).includes(profile.role)) return;
+          show(
+            `📡 Candidata nueva del radar${r.title ? `: ${r.title.slice(0, 60)}` : ""}${
+              r.zone ? ` (${r.zone})` : ""
+            }`
+          );
+        }
+      )
+      .on(
+        "postgres_changes",
         { event: "INSERT", schema: "public", table: "messages" },
         (payload) => {
           const r = payload.new as {
@@ -127,7 +146,7 @@ export default function AdminShell({
     return () => {
       void supabase?.removeChannel(channel);
     };
-  }, [profile.id]);
+  }, [profile.id, profile.role]);
 
   const isActive = (href: string, exact?: boolean) =>
     exact ? pathname === href : pathname === href || pathname.startsWith(href + "/");

@@ -20,6 +20,8 @@ import type { Property } from "@/types/property";
 import { supabase } from "@/lib/supabase";
 import InstallAppCard from "@/components/admin/InstallAppCard";
 import NotificationsToggle from "@/components/admin/NotificationsToggle";
+import GlobalSearch from "@/components/admin/home/GlobalSearch";
+import OpsCards from "@/components/admin/home/OpsCards";
 
 function parsePrice(p: Property): number {
   if (p.priceOnRequest) return 0;
@@ -102,9 +104,41 @@ export default function AdminDashboard() {
   const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [logsLoading, setLogsLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
+  // null = todavía no se sabe el rol; OpsCards espera a saberlo para aplicar
+  // (o no) el filtro de broker en los leads sin contactar.
+  const [isBroker, setIsBroker] = useState<boolean | null>(null);
 
   useEffect(() => {
-    supabase?.auth.getUser().then(({ data }) => setUserId(data.user?.id ?? null));
+    let alive = true;
+    async function loadViewer() {
+      if (!supabase) {
+        if (alive) setIsBroker(false);
+        return;
+      }
+      try {
+        const { data } = await supabase.auth.getUser();
+        const uid = data.user?.id ?? null;
+        if (!alive) return;
+        setUserId(uid);
+        if (!uid) {
+          setIsBroker(false);
+          return;
+        }
+        const { data: prof, error } = await supabase
+          .from("profiles")
+          .select("role")
+          .eq("id", uid)
+          .single();
+        if (!alive) return;
+        setIsBroker(!error && (prof as { role?: string } | null)?.role === "broker");
+      } catch {
+        if (alive) setIsBroker(false);
+      }
+    }
+    void loadViewer();
+    return () => {
+      alive = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -154,14 +188,25 @@ export default function AdminDashboard() {
           Panel administrativo
         </p>
         <h1 className="mt-2 text-3xl font-semibold text-[#163126] md:text-4xl">
-          Dashboard
+          Inicio
         </h1>
         <p className="mt-2 text-[15px] text-[#5d7268]">
-          Resumen de la cartera NAKMA en tiempo real.
+          Lo que hay que atender hoy y el resumen de la cartera NAKMA.
         </p>
 
+        {/* Búsqueda global */}
+        <div className="mt-6">
+          <GlobalSearch />
+        </div>
+
+        {/* Tarjetas operativas con rango Hoy / 7 días / 30 días */}
+        <OpsCards viewerId={userId} isBroker={isBroker} />
+
         {/* Stat cards */}
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <h2 className="mt-10 text-[16px] font-semibold text-[#163126]">
+          Resumen de la cartera
+        </h2>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard
             icon={Building2}
             label="Propiedades activas"
